@@ -1,0 +1,69 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cold Chain Dashboard</title>
+
+    {% load static %}
+
+    <link rel="stylesheet" href="{% static 'DHT/css/dashboard.css' %}">
+</head>
+<body>
+
+    <main class="dashboard">
+        <header>
+            <div>
+                <h1>Cold Chain</h1>
+                <p>Surveillance des conditions de stockage</p>
+            </div>
+            <span class="status">● Système connecté</span>
+        </header>
+
+        <section class="cards">
+
+            <article class="card">
+                <div class="card-header">
+                    <span>Température</span>
+                    <span class="icon">🌡️</span>
+                </div>
+
+                <div class="value">
+                    <span id="temperature">--</span>
+                    <span class="unit">°C</span>
+                </div>
+
+                <p class="updated" id="temperature-time">
+                    En attente de données...
+                </p>
+            </article>
+
+            <article class="card">
+                <div class="card-header">
+                    <span>Humidité</span>
+                    <span class="icon">💧</span>
+                </div>
+
+                <div class="value">
+                    <span id="humidity">--</span>
+                    <span class="unit">%</span>
+                </div>
+
+                <p class="updated" id="humidity-time">
+                    En attente de données...
+                </p>
+            </article>
+
+        </section>
+
+        <p id="error-message"></p>
+
+        <footer>
+            Cold Chain IoT Project
+        </footer>
+    </main>
+
+    <script src="{% static 'DHT/js/dashboard.js' %}"></script>
+</body>
+</html>
