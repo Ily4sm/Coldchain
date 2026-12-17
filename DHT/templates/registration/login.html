@@ -1,0 +1,59 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion · Cold Chain</title>
+    <link rel="icon" href="{% static 'DHT/images/favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'DHT/css/app.css' %}">
+</head>
+<body class="login-page">
+<main class="login-layout">
+    <section class="login-visual" aria-label="Présentation de Cold Chain">
+        <div class="login-brand"><span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M12 2v20M4.2 6.5l15.6 11M4.2 17.5l15.6-11"/></svg></span><strong>Cold Chain</strong></div>
+        <div class="login-visual-copy">
+            <p class="eyebrow">Surveillance environnementale de laboratoire</p>
+            <h1>Protégez chaque échantillon.<br>Surveillez chaque degré.</h1>
+            <p>Surveillance continue du réfrigérateur, escalade structurée des alertes et traçabilité complète dans un espace de travail sécurisé.</p>
+            <div class="login-features"><span>Température et humidité</span><span>Suivi d'exposition de 10 heures</span><span>Escalade des techniciens</span></div>
+        </div>
+        <p class="login-visual-footer">ESP8266 · DHT11 · Django</p>
+    </section>
+    <section class="login-panel">
+        <div class="login-form-wrap">
+            <p class="eyebrow">Espace de travail sécurisé</p>
+            <h2>Bienvenue</h2>
+            <p class="muted">Connectez-vous avec votre nom d'utilisateur ou votre adresse e-mail et votre mot de passe.</p>
+            {% if form.non_field_errors %}<div class="alert-box danger" role="alert">{{ form.non_field_errors|striptags }}</div>{% endif %}
+            {% if request.GET.next %}<p class="alert-box info">Veuillez vous connecter pour accéder à la page demandée.</p>{% endif %}
+            <form method="post" action="{% url 'login' %}" class="stack-form" novalidate>
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="id_username">Nom d'utilisateur ou e-mail</label>
+                    <input type="text" name="username" id="id_username" autocomplete="username" autofocus required value="{{ form.username.value|default:'' }}" placeholder="ex. admin.labo">
+                    {% if form.username.errors %}<p class="field-error">{{ form.username.errors|striptags }}</p>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="id_password">Mot de passe</label>
+                    <div class="password-field"><input type="password" name="password" id="id_password" autocomplete="current-password" required placeholder="Saisissez votre mot de passe"><button type="button" class="password-toggle" id="password-toggle" aria-label="Afficher le mot de passe">Afficher</button></div>
+                    {% if form.password.errors %}<p class="field-error">{{ form.password.errors|striptags }}</p>{% endif %}
+                </div>
+                <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+                <button type="submit" class="button button-primary button-full">Accéder au tableau de bord</button>
+            </form>
+            <p class="login-help">L'accès est réservé au personnel autorisé du laboratoire. Contactez votre administrateur si votre compte est désactivé.</p>
+        </div>
+    </section>
+</main>
+<script>
+document.getElementById('password-toggle').addEventListener('click', function () {
+    const input = document.getElementById('id_password');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    this.textContent = show ? 'Masquer' : 'Afficher';
+    this.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+});
+</script>
+</body>
+</html>

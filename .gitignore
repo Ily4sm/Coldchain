@@ -1,0 +1,23 @@
+# Local secrets
+.env
+*.local
+firmware/**/secrets.h
+coldchain_ino_*/secrets.h
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Runtime / build output
+staticfiles/
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
+.pytest_cache/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

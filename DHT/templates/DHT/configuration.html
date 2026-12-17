@@ -1,0 +1,21 @@
+{% extends "DHT/base.html" %}
+{% load static %}
+{% block title %}Configuration{% endblock %}
+{% block page_heading %}Refrigerator configuration{% endblock %}
+{% block content %}
+<section class="page-intro"><div><h2>Monitoring parameters</h2><p>Set safe environmental limits and the device's measurement schedule.</p></div><span class="status-badge info">Administrator only</span></section>
+<div id="config-message" class="alert-box" role="status" hidden></div>
+<div class="form-layout">
+    <form id="configuration-form" class="panel form-panel" novalidate>
+        <div class="panel-heading"><div><p class="eyebrow">Single refrigerator</p><h3>Acceptable ranges</h3></div></div>
+        <div class="form-group full-width"><label for="name">Refrigerator identifier / name</label><input id="name" name="name" maxlength="100" required><p class="field-help">Included with every measurement and CSV report.</p></div>
+        <fieldset><legend>Temperature limits</legend><div class="form-row"><div class="form-group"><label for="min_temperature">Minimum (°C)</label><input type="number" id="min_temperature" name="min_temperature" min="-40" max="80" step="0.1" required></div><div class="form-group"><label for="max_temperature">Maximum (°C)</label><input type="number" id="max_temperature" name="max_temperature" min="-40" max="80" step="0.1" required></div></div></fieldset>
+        <fieldset><legend>Humidity limits</legend><div class="form-row"><div class="form-group"><label for="min_humidity">Minimum (% RH)</label><input type="number" id="min_humidity" name="min_humidity" min="0" max="100" step="0.1" required></div><div class="form-group"><label for="max_humidity">Maximum (% RH)</label><input type="number" id="max_humidity" name="max_humidity" min="0" max="100" step="0.1" required></div></div></fieldset>
+        <div class="form-group full-width"><label for="measurement_interval_minutes">Measurement interval</label><select id="measurement_interval_minutes" name="measurement_interval_minutes" required><option value="1">Every 1 minute</option><option value="5">Every 5 minutes</option><option value="10">Every 10 minutes</option><option value="15">Every 15 minutes</option></select><p class="field-help">The device obtains this interval from Django. An unsaved selection never changes the active configuration.</p></div>
+        <div class="form-error-summary" id="config-errors" role="alert" hidden></div>
+        <div class="form-actions"><button type="reset" class="button button-ghost">Reset changes</button><button type="submit" class="button button-primary" id="save-config">Save configuration</button></div>
+    </form>
+    <aside class="panel info-panel"><p class="eyebrow">How it works</p><h3>From settings to sensor</h3><ol class="step-list"><li><span>1</span><div><strong>Save in Django</strong><p>The backend validates both ranges and records an audit event.</p></div></li><li><span>2</span><div><strong>Device obtains configuration</strong><p>The ESP8266 reads the interval from the device configuration API or measurement response.</p></div></li><li><span>3</span><div><strong>Safe offline behavior</strong><p>A device must retain its last valid interval during temporary Wi-Fi failures.</p></div></li></ol><div class="alert-box info"><strong>Physical verification pending</strong><p>Changing this page updates Django. Actual application by the physical sensor must be verified when hardware is available.</p></div><p class="small-text">Last update: <span id="config-updated-at">—</span></p></aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'DHT/js/configuration.js' %}"></script>{% endblock %}

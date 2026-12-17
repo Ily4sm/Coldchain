@@ -1,0 +1,10 @@
+{% extends "DHT/base.html" %}
+{% load static %}
+{% block title %}Audit log{% endblock %}
+{% block page_heading %}Audit log{% endblock %}
+{% block content %}
+<section class="page-intro"><div><h2>Persistent system & user events</h2><p>Trace alerts, escalations, call attempts, configuration changes, stops, and product-safety events.</p></div><div class="page-actions"><select id="audit-filter" aria-label="Filter audit events"><option value="">All event types</option><option value="alert.created">Alert created</option><option value="alert.escalated">Alert escalated</option><option value="alert.stopped">Alert stopped</option><option value="alert.resolved">Alert resolved</option><option value="call.attempt">Telephone attempt</option><option value="product.discard">Product discard</option><option value="exposure.started">Exposure started</option><option value="exposure.data_gap">Measurement data gap</option><option value="config.updated">Configuration updated</option><option value="user.created">User created</option><option value="user.updated">User updated</option></select><button class="button button-secondary" id="refresh-audit">Refresh</button></div></section>
+<div id="audit-error" class="alert-box danger" role="alert" hidden></div>
+<section class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">Most recent 500 records maximum</p><h3 id="audit-count">Loading events…</h3></div></div><div class="table-scroll"><table><thead><tr><th>Timestamp (UTC)</th><th>Event</th><th>Alert</th><th>Exposure</th><th>Responsible user</th><th>Event details</th></tr></thead><tbody id="audit-rows"><tr><td colspan="6" class="loading-cell"><span class="spinner"></span>Loading audit trail…</td></tr></tbody></table></div></section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'DHT/js/audit.js' %}"></script>{% endblock %}

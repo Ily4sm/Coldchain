@@ -1,0 +1,68 @@
+(function () {
+    "use strict";
+    const form = document.getElementById("configuration-form");
+    const fields = ["name", "min_temperature", "max_temperature", "min_humidity", "max_humidity", "measurement_interval_minutes"];
+    let savedValues = null;
+
+    function populate(data) {
+        savedValues = data;
+        fields.forEach(field => { document.getElementById(field).value = data[field]; });
+        document.getElementById("config-updated-at").textContent = App.formatDate(data.updated_at);
+    }
+
+    async function load() {
+        try {
+            populate(await App.api("/api/configuration/"));
+            App.showError(document.getElementById("config-message"), "");
+        } catch (error) {
+            const element = document.getElementById("config-message");
+            element.className = "alert-box danger";
+            element.textContent = App.formatErrors(error.data);
+            element.hidden = false;
+        }
+    }
+
+    function payload() {
+        return {
+            name: document.getElementById("name").value.trim(),
+            min_temperature: Number(document.getElementById("min_temperature").value),
+            max_temperature: Number(document.getElementById("max_temperature").value),
+            min_humidity: Number(document.getElementById("min_humidity").value),
+            max_humidity: Number(document.getElementById("max_humidity").value),
+            measurement_interval_minutes: Number(document.getElementById("measurement_interval_minutes").value)
+        };
+    }
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const errorElement = document.getElementById("config-errors");
+        App.showError(errorElement, "");
+        if (!form.reportValidity()) return;
+        const values = payload();
+        const errors = [];
+        if (values.min_temperature >= values.max_temperature) errors.push("Maximum temperature must be greater than minimum temperature.");
+        if (values.min_humidity >= values.max_humidity) errors.push("Maximum humidity must be greater than minimum humidity.");
+        if (errors.length) { App.showError(errorElement, errors.join("\n")); return; }
+        const button = document.getElementById("save-config");
+        App.setLoading(button, true, "Saving…");
+        try {
+            const result = await App.api("/api/configuration/", { method: "PUT", body: values });
+            populate(result);
+            App.toast("Configuration saved and audit event recorded.");
+            const message = document.getElementById("config-message");
+            message.className = "alert-box success";
+            message.textContent = "Configuration saved in Django. Physical device application still requires hardware verification.";
+            message.hidden = false;
+        } catch (error) {
+            App.showError(errorElement, App.formatErrors(error.data));
+        } finally {
+            App.setLoading(button, false);
+        }
+    });
+    form.addEventListener("reset", event => {
+        event.preventDefault();
+        if (savedValues) populate(savedValues);
+        App.showError(document.getElementById("config-errors"), "");
+    });
+    load();
+})();
