@@ -12,8 +12,8 @@
     function renderExposure(exposure) {
         if (exposureTicker) window.clearInterval(exposureTicker);
         if (!exposure) {
-            text("exposure-duration", "0h 00m");
-            text("exposure-details", "No active abnormal-temperature episode.");
+            text("exposure-duration", "0 h 00 min");
+            text("exposure-details", "Aucun épisode de température anormale en cours.");
             return;
         }
         const fetchedAt = Date.now();
@@ -23,26 +23,26 @@
         };
         update();
         exposureTicker = window.setInterval(update, 1000);
-        const gapWarning = exposure.has_data_gap ? " Measurement gaps make continuity uncertain; this episode was not treated as safe." : "";
-        text("exposure-details", `Continuous abnormal-temperature tracking since ${App.formatDate(exposure.started_at)}.${gapWarning}`);
+        const gapWarning = exposure.has_data_gap ? " Des mesures manquent : la continuité est incertaine et cet épisode n'a pas été considéré comme sûr." : "";
+        text("exposure-details", `Suivi continu de température anormale depuis le ${App.formatDate(exposure.started_at)}.${gapWarning}`);
     }
 
     function render(data) {
         const measurement = data.latest_measurement;
         const config = data.configuration;
-        text("dashboard-subtitle", `${data.refrigerator} · Live data from Django`);
-        text("temperature-range", `Acceptable range: ${config.min_temperature}–${config.max_temperature} °C`);
-        text("humidity-range", `Acceptable range: ${config.min_humidity}–${config.max_humidity} % RH`);
-        text("config-temperature", `${config.min_temperature} °C to ${config.max_temperature} °C`);
-        text("config-humidity", `${config.min_humidity}% to ${config.max_humidity}% RH`);
-        text("config-interval", `Every ${config.measurement_interval_minutes} minute${config.measurement_interval_minutes === 1 ? "" : "s"}`);
+        text("dashboard-subtitle", `${data.refrigerator} · Données en direct de Django`);
+        text("temperature-range", `Plage acceptable : ${config.min_temperature}–${config.max_temperature} °C`);
+        text("humidity-range", `Plage acceptable : ${config.min_humidity}–${config.max_humidity} % HR`);
+        text("config-temperature", `${config.min_temperature} °C à ${config.max_temperature} °C`);
+        text("config-humidity", `${config.min_humidity} % à ${config.max_humidity} % HR`);
+        text("config-interval", config.measurement_interval_minutes === 1 ? "Toutes les minutes" : `Toutes les ${config.measurement_interval_minutes} minutes`);
         text("config-updated", App.formatDate(config.updated_at));
         text("active-alerts", data.active_alert_count);
         text("counter", data.anomaly_counter);
         text("last-measurement", App.timeAgo(data.seconds_since_measurement));
         $("stale-banner").hidden = !data.measurement_stale;
         $("sensor-state").className = `status-badge ${data.measurement_stale ? "warning" : "normal"}`;
-        text("sensor-state", data.measurement_stale ? "Data stale / missing" : "Measurements up to date");
+        text("sensor-state", data.measurement_stale ? "Données obsolètes / manquantes" : "Mesures à jour");
 
         if (measurement) {
             text("temperature", Number(measurement.temperature).toFixed(1));
@@ -50,63 +50,63 @@
             const tempAbnormal = hasAnomaly(measurement, "temperature");
             const humidityAbnormal = hasAnomaly(measurement, "humidity");
             $("temperature-state").className = `status-badge ${tempAbnormal ? "danger" : "normal"}`;
-            text("temperature-state", tempAbnormal ? "Outside range" : "Within range");
+            text("temperature-state", tempAbnormal ? "Hors plage" : "Dans la plage");
             $("humidity-state").className = `status-badge ${humidityAbnormal ? "danger" : "normal"}`;
-            text("humidity-state", humidityAbnormal ? "Outside range" : "Within range");
+            text("humidity-state", humidityAbnormal ? "Hors plage" : "Dans la plage");
             text("current-status", App.statusLabels[measurement.status] || measurement.status);
             $("status-card").classList.toggle("accent-green", measurement.status === "normal");
             $("latest-details").innerHTML = `<dl>
-                <div><dt>Recorded at</dt><dd>${App.escapeHtml(App.formatDate(measurement.date))}</dd></div>
-                <div><dt>Refrigerator</dt><dd>${App.escapeHtml(measurement.refrigerator)}</dd></div>
-                <div><dt>Measurement status</dt><dd>${App.badge(measurement.status)}</dd></div>
-                <div><dt>Anomaly information</dt><dd>${App.anomalies(measurement.anomalies)}</dd></div>
+                <div><dt>Enregistrée le</dt><dd>${App.escapeHtml(App.formatDate(measurement.date))}</dd></div>
+                <div><dt>Réfrigérateur</dt><dd>${App.escapeHtml(measurement.refrigerator)}</dd></div>
+                <div><dt>État de la mesure</dt><dd>${App.badge(measurement.status)}</dd></div>
+                <div><dt>Informations sur l'anomalie</dt><dd>${App.anomalies(measurement.anomalies)}</dd></div>
             </dl>`;
         } else {
             ["temperature", "humidity"].forEach(id => text(id, "—"));
-            text("current-status", "No data");
-            text("temperature-state", "No measurement");
-            text("humidity-state", "No measurement");
-            $("latest-details").innerHTML = '<p class="empty-state compact"><strong>No measurements yet</strong>Readings appear after an authenticated device POST.</p>';
+            text("current-status", "Aucune donnée");
+            text("temperature-state", "Aucune mesure");
+            text("humidity-state", "Aucune mesure");
+            $("latest-details").innerHTML = '<p class="empty-state compact"><strong>Aucune mesure</strong>Les mesures apparaîtront après une requête POST authentifiée du dispositif.</p>';
         }
 
         const alert = data.current_alert;
         const level = data.current_alert_level;
-        text("alert-level-badge", level ? `Technician Level ${level}` : "No notified level");
+        text("alert-level-badge", level ? `Technicien niveau ${level}` : "Aucun niveau notifié");
         $("alert-level-badge").className = `status-badge ${level ? "danger" : "neutral"}`;
-        text("level-display", level ? `Technician Level ${level}` : (alert ? "Monitoring only" : "No active alert"));
-        text("level-help", alert ? `Cycle #${alert.id} · ${App.statusLabels[alert.status]} · final recorded T=${alert.counter}` : "Level 3 → Level 2 → Level 1 supervisor");
+        text("level-display", level ? `Technicien niveau ${level}` : (alert ? "Surveillance uniquement" : "Aucune alerte active"));
+        text("level-help", alert ? `Cycle n° ${alert.id} · ${App.statusLabels[alert.status]} · Dernier T enregistré = ${alert.counter}` : "Niveau 3 → Niveau 2 → Niveau 1 superviseur");
         const nextThreshold = alert ? alert.next_escalation_counter : 4;
         const previousThreshold = Math.max(0, nextThreshold - 3);
         const progress = data.anomaly_counter < 4 ? (data.anomaly_counter / 4) * 100 : ((data.anomaly_counter - previousThreshold) / 3) * 100;
         $("counter-progress").style.width = `${Math.max(0, Math.min(100, progress))}%`;
-        text("counter-help", data.anomaly_counter ? `Next notification threshold: T = ${nextThreshold}. A normal reading resets T to zero.` : "T = 0. First notification at T = 4; normal readings reset the cycle.");
+        text("counter-help", data.anomaly_counter ? `Prochain seuil de notification : T = ${nextThreshold}. Une mesure normale remet T à zéro.` : "T = 0. Première notification à T = 4 ; une mesure normale réinitialise le cycle.");
         const providerLabels = {
-            disabled: "Telephony disabled — alert events are recorded, but no real calls are placed.",
-            simulation: "SIMULATION MODE — telephone attempts are explicitly marked simulated; no real calls are placed.",
-            twilio: "Twilio configured — provider acceptance is recorded; completed calls require provider confirmation."
+            disabled: "Téléphonie désactivée — les alertes sont enregistrées, mais aucun appel réel n'est effectué.",
+            simulation: "MODE SIMULATION — les tentatives sont marquées comme simulées ; aucun appel réel n'est effectué.",
+            twilio: "Twilio configuré — l'acceptation du fournisseur est enregistrée ; la réponse de l'appel doit être confirmée séparément."
         };
-        text("telephony-mode", providerLabels[data.telephony.mode] || `Telephony provider: ${data.telephony.mode}`);
+        text("telephony-mode", providerLabels[data.telephony.mode] || `Fournisseur de téléphonie : ${data.telephony.mode}`);
 
         renderExposure(data.temperature_exposure);
         $("critical-banner").hidden = !data.critical_event;
         if (data.critical_event) {
             const critical = data.critical_event;
-            text("critical-details", `More than 10 hours of abnormal temperature was recorded at ${App.formatDate(critical.critical_at)} (exposure #${critical.exposure_id}, ${App.duration(critical.duration_seconds)}).${critical.has_data_gap ? " Measurement gaps were also recorded; continuity is uncertain." : ""}`);
+            text("critical-details", `Plus de 10 heures de température anormale ont été enregistrées le ${App.formatDate(critical.critical_at)} (exposition n° ${critical.exposure_id}, ${App.duration(critical.duration_seconds)}).${critical.has_data_gap ? " Des interruptions de mesures ont aussi été enregistrées ; la continuité est incertaine." : ""}`);
         }
-        text("refresh-label", `Updated ${App.formatDate(data.server_time)}`);
+        text("refresh-label", `Mis à jour le ${App.formatDate(data.server_time)}`);
     }
 
     async function loadDashboard() {
         if (loading) return;
         loading = true;
-        App.setLoading($("refresh-dashboard"), true, "Refreshing…");
+        App.setLoading($("refresh-dashboard"), true, "Actualisation…");
         try {
             const data = await App.api("/api/dashboard/");
             render(data);
             App.showError($("dashboard-error"), "");
         } catch (error) {
-            App.showError($("dashboard-error"), App.formatErrors(error.data, "Dashboard data could not be loaded."));
-            text("refresh-label", "Refresh failed");
+            App.showError($("dashboard-error"), App.formatErrors(error.data, "Impossible de charger les données du tableau de bord."));
+            text("refresh-label", "Échec de l'actualisation");
         } finally {
             loading = false;
             App.setLoading($("refresh-dashboard"), false);

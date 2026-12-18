@@ -35,14 +35,14 @@ def can_stop_alerts(user):
 
 
 class IsAdministrator(BasePermission):
-    message = "Administrator access is required."
+    message = "L'accès administrateur est requis."
 
     def has_permission(self, request, view):
         return is_administrator(request.user)
 
 
 class CanStopAlerts(BasePermission):
-    message = "Only administrators and technicians can stop alerts."
+    message = "Seuls les administrateurs et les techniciens peuvent arrêter les alertes."
 
     def has_permission(self, request, view):
         return can_stop_alerts(request.user)

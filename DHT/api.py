@@ -33,7 +33,7 @@ from .services import AlertStateError, record_measurement, stop_alert
 
 
 class DeviceKeyPermission(BasePermission):
-    message = "A valid X-Device-Key header is required."
+    message = "Un en-tête X-Device-Key valide est requis."
 
     def has_permission(self, request, view):
         configured_key = getattr(settings, "DEVICE_API_KEY", "")
@@ -199,7 +199,7 @@ class AlertListView(AlertQuerysetMixin, APIView):
         if requested_status:
             valid_statuses = {choice[0] for choice in Alert.STATUS_CHOICES}
             if requested_status not in valid_statuses:
-                raise ValidationError({"status": "Unknown alert status."})
+                raise ValidationError({"status": "État d'alerte inconnu."})
             queryset = queryset.filter(status=requested_status)
         return Response({"data": AlertSerializer(queryset, many=True).data})
 
@@ -211,7 +211,7 @@ class StopAlertView(APIView):
         try:
             alert = stop_alert(alert_id, request.user, request.data.get("reason", ""))
         except Alert.DoesNotExist:
-            return Response({"detail": "Alert not found."}, status=http_status.HTTP_404_NOT_FOUND)
+            return Response({"detail": "Alerte introuvable."}, status=http_status.HTTP_404_NOT_FOUND)
         except AlertStateError as exc:
             return Response({"detail": str(exc)}, status=http_status.HTTP_400_BAD_REQUEST)
         alert = AlertQuerysetMixin().alerts_queryset().get(pk=alert.pk)
@@ -225,7 +225,7 @@ def _parse_filter_datetime(value, end_of_day=False):
     if parsed is None:
         parsed_date = parse_date(value)
         if not parsed_date:
-            raise ValidationError({"detail": f"Invalid date: {value}"})
+            raise ValidationError({"detail": f"Date non valide : {value}"})
         parsed = datetime.combine(parsed_date, time.max if end_of_day else time.min)
     if timezone.is_naive(parsed):
         parsed = timezone.make_aware(parsed, timezone.get_current_timezone())
@@ -239,7 +239,7 @@ class MeasurementHistoryView(APIView):
         start = _parse_filter_datetime(request.query_params.get("start"))
         end = _parse_filter_datetime(request.query_params.get("end"), end_of_day=True)
         if start and end and start > end:
-            raise ValidationError({"detail": "Start date must be before end date."})
+            raise ValidationError({"detail": "La date de début doit précéder la date de fin."})
         queryset = Dht11.objects.all()
         if start:
             queryset = queryset.filter(date__gte=start)
@@ -249,7 +249,7 @@ class MeasurementHistoryView(APIView):
             page_size = min(200, max(1, int(request.query_params.get("page_size", 50))))
             page_number = max(1, int(request.query_params.get("page", 1)))
         except ValueError:
-            raise ValidationError({"detail": "Page and page size must be integers."})
+            raise ValidationError({"detail": "La page et la taille de page doivent être des nombres entiers."})
         paginator = Paginator(queryset, page_size)
         page = paginator.get_page(page_number)
         chart_measurements = list(reversed(list(queryset[:500])))
@@ -274,7 +274,7 @@ class AuditLogListView(APIView):
         try:
             limit = min(500, max(1, int(request.query_params.get("limit", 200))))
         except ValueError:
-            raise ValidationError({"limit": "Limit must be an integer."})
+            raise ValidationError({"limit": "La limite doit être un nombre entier."})
         return Response({"data": AuditLogSerializer(queryset[:limit], many=True).data})
 
 
@@ -306,11 +306,11 @@ class UserDetailView(APIView):
     def patch(self, request, user_id):
         user = self.get_object(user_id)
         if not user:
-            return Response({"detail": "User not found."}, status=http_status.HTTP_404_NOT_FOUND)
+            return Response({"detail": "Utilisateur introuvable."}, status=http_status.HTTP_404_NOT_FOUND)
         if user.is_superuser and not request.user.is_superuser:
-            raise PermissionDenied("Only a superuser can modify this account.")
+            raise PermissionDenied("Seul un superutilisateur peut modifier ce compte.")
         if user == request.user and request.data.get("is_active") is False:
-            raise ValidationError({"is_active": "You cannot deactivate your own account."})
+            raise ValidationError({"is_active": "Vous ne pouvez pas désactiver votre propre compte."})
         serializer = UserSerializer(user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
@@ -358,7 +358,7 @@ def export_measurements_csv(request):
         months = 0
     if months not in (1, 3, 6, 12):
         return Response(
-            {"detail": "Period must be 1, 3, 6, or 12 months."},
+            {"detail": "La période doit être de 1, 3, 6 ou 12 mois."},
             status=http_status.HTTP_400_BAD_REQUEST,
         )
     now = timezone.now()
@@ -371,8 +371,8 @@ def export_measurements_csv(request):
     response.write("\ufeff")
     writer = csv.writer(response)
     writer.writerow([
-        "Timestamp (UTC)", "Refrigerator", "Temperature (°C)", "Humidity (%)",
-        "Status", "Anomalies",
+        "Horodatage (UTC)", "Réfrigérateur", "Température (°C)", "Humidité (%)",
+        "État", "Anomalies",
     ])
     for measurement in measurements.iterator():
         writer.writerow([
@@ -380,7 +380,12 @@ def export_measurements_csv(request):
             measurement.refrigerator,
             measurement.temperature,
             measurement.humidity,
-            measurement.get_status_display(),
+            {
+                Dht11.NORMAL: "Normal",
+                Dht11.TEMPERATURE: "Anomalie de température",
+                Dht11.HUMIDITY: "Anomalie d'humidité",
+                Dht11.MULTIPLE: "Anomalies multiples",
+            }.get(measurement.status, measurement.status),
             "; ".join(measurement.anomalies),
         ])
     return response

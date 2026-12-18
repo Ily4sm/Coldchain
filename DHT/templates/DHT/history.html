@@ -1,23 +1,23 @@
 {% extends "DHT/base.html" %}
 {% load static %}
-{% block title %}History & reports{% endblock %}
-{% block page_heading %}Measurement history{% endblock %}
+{% block title %}Historique et rapports{% endblock %}
+{% block page_heading %}Historique des mesures{% endblock %}
 {% block content %}
-<section class="page-intro"><div><h2>Historical records</h2><p>Filter real sensor readings, inspect trends, and export Excel-compatible reports.</p></div><span class="status-badge info">Backend-generated CSV · UTF-8</span></section>
+<section class="page-intro"><div><h2>Enregistrements historiques</h2><p>Filtrez les mesures réelles du capteur, analysez les tendances et exportez des rapports compatibles avec Excel.</p></div><span class="status-badge info">CSV généré par le backend · UTF-8</span></section>
 <form id="history-filter-form" class="panel filter-panel">
-    <div class="form-group"><label for="history-start">From</label><input type="datetime-local" id="history-start" name="start"></div>
-    <div class="form-group"><label for="history-end">To</label><input type="datetime-local" id="history-end" name="end"></div>
-    <div class="filter-actions"><button type="submit" class="button button-primary">Apply filters</button><button type="button" class="button button-ghost" id="reset-history">Reset</button></div>
+    <div class="form-group"><label for="history-start">Du</label><input type="datetime-local" id="history-start" name="start"></div>
+    <div class="form-group"><label for="history-end">Au</label><input type="datetime-local" id="history-end" name="end"></div>
+    <div class="filter-actions"><button type="submit" class="button button-primary">Appliquer les filtres</button><button type="button" class="button button-ghost" id="reset-history">Réinitialiser</button></div>
 </form>
 <div id="history-error" class="alert-box danger" role="alert" hidden></div>
 <section class="charts-grid">
-    <article class="panel chart-panel"><div class="panel-heading"><div><p class="eyebrow">Trend · latest 500 filtered readings</p><h3>Temperature (°C)</h3></div><span class="chart-legend temperature">Temperature</span></div><div class="chart-wrap"><canvas id="temperature-chart" role="img" aria-label="Temperature history chart"></canvas><p class="chart-empty" id="temperature-chart-empty" hidden>No measurements to chart.</p></div></article>
-    <article class="panel chart-panel"><div class="panel-heading"><div><p class="eyebrow">Trend · latest 500 filtered readings</p><h3>Humidity (% RH)</h3></div><span class="chart-legend humidity">Humidity</span></div><div class="chart-wrap"><canvas id="humidity-chart" role="img" aria-label="Humidity history chart"></canvas><p class="chart-empty" id="humidity-chart-empty" hidden>No measurements to chart.</p></div></article>
+    <article class="panel chart-panel"><div class="panel-heading"><div><p class="eyebrow">Tendance · 500 dernières mesures filtrées</p><h3>Température (°C)</h3></div><span class="chart-legend temperature">Température</span></div><div class="chart-wrap"><canvas id="temperature-chart" role="img" aria-label="Graphique de l'historique de température"></canvas><p class="chart-empty" id="temperature-chart-empty" hidden>Aucune mesure à afficher.</p></div></article>
+    <article class="panel chart-panel"><div class="panel-heading"><div><p class="eyebrow">Tendance · 500 dernières mesures filtrées</p><h3>Humidité (% HR)</h3></div><span class="chart-legend humidity">Humidité</span></div><div class="chart-wrap"><canvas id="humidity-chart" role="img" aria-label="Graphique de l'historique d'humidité"></canvas><p class="chart-empty" id="humidity-chart-empty" hidden>Aucune mesure à afficher.</p></div></article>
 </section>
 <section class="panel table-panel">
-    <div class="panel-heading table-toolbar"><div><p class="eyebrow">Measurement log</p><h3 id="history-count">Loading records…</h3></div><div class="export-controls"><label for="export-period">CSV period</label><select id="export-period"><option value="1">Last month</option><option value="3">Last 3 months</option><option value="6">Last 6 months</option><option value="12">Last 12 months</option></select><button class="button button-secondary" id="export-csv">Export CSV</button></div></div>
-    <div class="table-scroll"><table><thead><tr><th>Timestamp (UTC)</th><th>Refrigerator</th><th>Temperature</th><th>Humidity</th><th>Status</th><th>Anomaly details</th></tr></thead><tbody id="history-rows"><tr><td colspan="6" class="loading-cell"><span class="spinner"></span>Loading measurements…</td></tr></tbody></table></div>
-    <div class="pagination"><button class="button button-ghost button-small" id="history-prev">← Previous</button><span id="history-page">Page —</span><button class="button button-ghost button-small" id="history-next">Next →</button></div>
+    <div class="panel-heading table-toolbar"><div><p class="eyebrow">Journal des mesures</p><h3 id="history-count">Chargement des enregistrements…</h3></div><div class="export-controls"><label for="export-period">Période CSV</label><select id="export-period"><option value="1">Dernier mois</option><option value="3">3 derniers mois</option><option value="6">6 derniers mois</option><option value="12">12 derniers mois</option></select><button class="button button-secondary" id="export-csv">Exporter en CSV</button></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Horodatage (UTC)</th><th>Réfrigérateur</th><th>Température</th><th>Humidité</th><th>État</th><th>Détails de l'anomalie</th></tr></thead><tbody id="history-rows"><tr><td colspan="6" class="loading-cell"><span class="spinner"></span>Chargement des mesures…</td></tr></tbody></table></div>
+    <div class="pagination"><button class="button button-ghost button-small" id="history-prev">← Précédent</button><span id="history-page">Page —</span><button class="button button-ghost button-small" id="history-next">Suivant →</button></div>
 </section>
 {% endblock %}
 {% block scripts %}<script src="{% static 'DHT/js/history.js' %}"></script>{% endblock %}

@@ -16,9 +16,9 @@
         form.reset();
         App.showError(document.getElementById("user-form-errors"), "");
         document.getElementById("user-id").value = user ? user.id : "";
-        document.getElementById("user-dialog-title").textContent = user ? `Edit ${user.username}` : "Create account";
-        document.getElementById("save-user").textContent = user ? "Save changes" : "Create account";
-        document.getElementById("password-optional").textContent = user ? "(leave blank to keep current)" : "*";
+        document.getElementById("user-dialog-title").textContent = user ? `Modifier ${user.username}` : "Créer un compte";
+        document.getElementById("save-user").textContent = user ? "Enregistrer les modifications" : "Créer le compte";
+        document.getElementById("password-optional").textContent = user ? "(laisser vide pour conserver l'actuel)" : "*";
         document.getElementById("user-password").required = !user;
         document.getElementById("user-password").value = "";
         document.getElementById("user-first-name").value = user ? user.first_name : "";
@@ -34,26 +34,26 @@
     }
 
     function roleLabel(user) {
-        if (user.role === "technician") return `Technician${user.technician_level ? ` · Level ${user.technician_level}` : ""}`;
-        return user.role === "administrator" ? "Administrator" : "Read-only viewer";
+        if (user.role === "technician") return `Technicien${user.technician_level ? ` · Niveau ${user.technician_level}` : ""}`;
+        return user.role === "administrator" ? "Administrateur" : "Lecture seule";
     }
 
     async function loadUsers() {
         const rows = document.getElementById("user-rows");
-        rows.innerHTML = '<tr><td colspan="7" class="loading-cell"><span class="spinner"></span>Loading users…</td></tr>';
+        rows.innerHTML = '<tr><td colspan="7" class="loading-cell"><span class="spinner"></span>Chargement des utilisateurs…</td></tr>';
         try {
             const response = await App.api("/api/users/");
             users = response.data;
-            document.getElementById("user-count").textContent = `${users.length} account${users.length === 1 ? "" : "s"}`;
+            document.getElementById("user-count").textContent = `${users.length} compte${users.length === 1 ? "" : "s"}`;
             rows.innerHTML = users.length ? users.map(user => `<tr>
-                <td><strong>${App.escapeHtml(user.get_full_name || `${user.first_name} ${user.last_name}`.trim() || user.username)}</strong><br><span class="muted">${App.escapeHtml(user.username)}${user.email ? ` · ${App.escapeHtml(user.email)}` : ""}</span></td>
-                <td>${App.escapeHtml(roleLabel(user).split(" · ")[0])}</td><td>${user.technician_level ? `Level ${user.technician_level}` : "—"}</td>
-                <td>${App.escapeHtml(user.phone_number || "—")}</td><td>${App.badge(user.is_active ? "normal" : "stopped", user.is_active ? "Active" : "Inactive")}</td>
-                <td>${App.escapeHtml(App.formatDate(user.date_joined))}</td><td><button class="button button-secondary button-small edit-user" data-user-id="${user.id}">Edit</button></td>
-            </tr>`).join("") : '<tr><td colspan="7" class="empty-state">No accounts found.</td></tr>';
+                <td><strong>${App.escapeHtml(`${user.first_name} ${user.last_name}`.trim() || user.username)}</strong><br><span class="muted">${App.escapeHtml(user.username)}${user.email ? ` · ${App.escapeHtml(user.email)}` : ""}</span></td>
+                <td>${App.escapeHtml(roleLabel(user).split(" · ")[0])}</td><td>${user.technician_level ? `Niveau ${user.technician_level}` : "—"}</td>
+                <td>${App.escapeHtml(user.phone_number || "—")}</td><td>${App.badge(user.is_active ? "normal" : "stopped", user.is_active ? "Actif" : "Inactif")}</td>
+                <td>${App.escapeHtml(App.formatDate(user.date_joined))}</td><td><button class="button button-secondary button-small edit-user" data-user-id="${user.id}">Modifier</button></td>
+            </tr>`).join("") : '<tr><td colspan="7" class="empty-state">Aucun compte trouvé.</td></tr>';
             App.showError(document.getElementById("users-error"), "");
         } catch (error) {
-            rows.innerHTML = '<tr><td colspan="7" class="empty-state">Unable to load user accounts.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="7" class="empty-state">Impossible de charger les comptes utilisateurs.</td></tr>';
             App.showError(document.getElementById("users-error"), App.formatErrors(error.data));
         }
     }
@@ -87,11 +87,11 @@
         };
         if (password) body.password = password;
         const button = document.getElementById("save-user");
-        App.setLoading(button, true, "Saving…");
+        App.setLoading(button, true, "Enregistrement…");
         try {
             await App.api(id ? `/api/users/${id}/` : "/api/users/", { method: id ? "PATCH" : "POST", body });
             dialog.close();
-            App.toast(id ? "Account updated and audit event recorded." : "Account created and audit event recorded.");
+            App.toast(id ? "Compte modifié et événement d'audit créé." : "Compte créé et événement d'audit créé.");
             await loadUsers();
         } catch (error) {
             App.showError(document.getElementById("user-form-errors"), App.formatErrors(error.data));

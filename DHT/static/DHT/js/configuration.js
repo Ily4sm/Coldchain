@@ -40,18 +40,18 @@
         if (!form.reportValidity()) return;
         const values = payload();
         const errors = [];
-        if (values.min_temperature >= values.max_temperature) errors.push("Maximum temperature must be greater than minimum temperature.");
-        if (values.min_humidity >= values.max_humidity) errors.push("Maximum humidity must be greater than minimum humidity.");
+        if (values.min_temperature >= values.max_temperature) errors.push("La température maximale doit être supérieure à la température minimale.");
+        if (values.min_humidity >= values.max_humidity) errors.push("L'humidité maximale doit être supérieure à l'humidité minimale.");
         if (errors.length) { App.showError(errorElement, errors.join("\n")); return; }
         const button = document.getElementById("save-config");
-        App.setLoading(button, true, "Saving…");
+        App.setLoading(button, true, "Enregistrement…");
         try {
             const result = await App.api("/api/configuration/", { method: "PUT", body: values });
             populate(result);
-            App.toast("Configuration saved and audit event recorded.");
+            App.toast("Configuration enregistrée et événement d'audit créé.");
             const message = document.getElementById("config-message");
             message.className = "alert-box success";
-            message.textContent = "Configuration saved in Django. Physical device application still requires hardware verification.";
+            message.textContent = "Configuration enregistrée dans Django. L'ESP8266 récupérera le nouvel intervalle depuis l'API.";
             message.hidden = false;
         } catch (error) {
             App.showError(errorElement, App.formatErrors(error.data));

@@ -13,7 +13,7 @@ def administrator_required(view_function):
     @wraps(view_function)
     def wrapper(request, *args, **kwargs):
         if not is_administrator(request.user):
-            raise PermissionDenied("Administrator access is required.")
+            raise PermissionDenied("L'accès administrateur est requis.")
         return view_function(request, *args, **kwargs)
     return wrapper
 
@@ -24,7 +24,7 @@ class ColdChainLoginView(LoginView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["page_title"] = "Sign in"
+        context["page_title"] = "Connexion"
         return context
 
 

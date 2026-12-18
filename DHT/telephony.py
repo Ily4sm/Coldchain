@@ -27,7 +27,7 @@ def _save_audit(attempt):
             "recipient": attempt.recipient_name or "Unassigned",
             "technician_level": attempt.technician_level,
             "simulated": attempt.status == CallAttempt.SIMULATED,
-            "message": attempt.error or "Provider accepted the call request.",
+            "message": attempt.error or "Le fournisseur a accepté la demande d'appel.",
         },
     )
 
@@ -37,13 +37,13 @@ def _twilio_call(attempt):
     auth_token = getattr(settings, "TWILIO_AUTH_TOKEN", "")
     from_number = getattr(settings, "TWILIO_FROM_NUMBER", "")
     if not all((account_sid, auth_token, from_number)):
-        raise ValueError("Twilio credentials or TWILIO_FROM_NUMBER are not configured.")
+        raise ValueError("Les identifiants Twilio ou TWILIO_FROM_NUMBER ne sont pas configurés.")
 
     message = (
-        f"Cold Chain alert {attempt.alert_id}. Escalation to technician level "
-        f"{attempt.technician_level}. Check the laboratory refrigerator dashboard immediately."
+        f"Alerte Cold Chain numéro {attempt.alert_id}. Escalade vers le technicien de niveau "
+        f"{attempt.technician_level}. Consultez immédiatement le tableau de bord du réfrigérateur du laboratoire."
     )
-    twiml = f"<Response><Say voice=\"alice\">{message}</Say></Response>"
+    twiml = f"<Response><Say voice=\"alice\" language=\"fr-FR\">{message}</Say></Response>"
     payload = urllib.parse.urlencode(
         {"To": attempt.phone_number, "From": from_number, "Twiml": twiml}
     ).encode()
@@ -63,16 +63,16 @@ def _twilio_call(attempt):
                 "status": body.get("status"),
                 "direction": body.get("direction"),
             }
-            attempt.error = "Provider accepted the request; call completion is not yet confirmed."
+            attempt.error = "Le fournisseur a accepté la demande ; la réponse à l'appel n'est pas encore confirmée."
     except urllib.error.HTTPError as exc:
         body = exc.read().decode(errors="replace")[:2000]
         attempt.status = CallAttempt.FAILED
         attempt.provider_response = {"http_status": exc.code, "response": body}
-        attempt.error = f"Twilio rejected the call request (HTTP {exc.code})."
+        attempt.error = f"Twilio a refusé la demande d'appel (HTTP {exc.code})."
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         # Do not retry automatically: a timeout may still have created a provider call.
         attempt.status = CallAttempt.FAILED
-        attempt.error = f"Twilio request failed; delivery is uncertain: {exc}"
+        attempt.error = f"Échec de la requête Twilio ; l'aboutissement est incertain : {exc}"
 
 
 def _dispatch_to_recipient(event, recipient, provider):
@@ -92,18 +92,18 @@ def _dispatch_to_recipient(event, recipient, provider):
 
         if not recipient:
             attempt.status = CallAttempt.FAILED
-            attempt.error = "No active technician is assigned to this escalation level."
+            attempt.error = "Aucun technicien actif n'est attribué à ce niveau d'escalade."
         elif not PHONE_RE.fullmatch(attempt.phone_number):
             attempt.status = CallAttempt.FAILED
-            attempt.error = "The technician has no valid E.164 telephone number (for example +212612345678)."
+            attempt.error = "Le technicien n'a pas de numéro E.164 valide (exemple : +212612345678)."
         elif provider == "disabled":
             attempt.status = CallAttempt.DISABLED
-            attempt.error = "Real calls are disabled. Configure TELEPHONY_PROVIDER=twilio and valid credentials."
+            attempt.error = "Les appels réels sont désactivés. Configurez TELEPHONY_PROVIDER=twilio et des identifiants valides."
         elif provider == "simulation":
             attempt.status = CallAttempt.SIMULATED
             attempt.provider_reference = f"simulated-{attempt.id}"
             attempt.provider_response = {"simulation": True, "real_call_placed": False}
-            attempt.error = "SIMULATION ONLY — no telephone call was placed."
+            attempt.error = "SIMULATION UNIQUEMENT — aucun appel téléphonique réel n'a été effectué."
         elif provider == "twilio":
             try:
                 _twilio_call(attempt)
@@ -112,7 +112,7 @@ def _dispatch_to_recipient(event, recipient, provider):
                 attempt.error = str(exc)
         else:
             attempt.status = CallAttempt.FAILED
-            attempt.error = f"Unsupported telephony provider: {provider}"
+            attempt.error = f"Fournisseur de téléphonie non pris en charge : {provider}"
 
         attempt.save()
         _save_audit(attempt)

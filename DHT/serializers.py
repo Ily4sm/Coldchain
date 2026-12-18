@@ -26,12 +26,12 @@ class DHT11serialize(serializers.ModelSerializer):
 
     def validate_temperature(self, value):
         if not math.isfinite(value) or not -40 <= value <= 80:
-            raise serializers.ValidationError("Enter a finite temperature between -40 and 80 °C.")
+            raise serializers.ValidationError("Saisissez une température finie entre -40 et 80 °C.")
         return value
 
     def validate_humidity(self, value):
         if not math.isfinite(value) or not 0 <= value <= 100:
-            raise serializers.ValidationError("Enter a finite humidity between 0 and 100%.")
+            raise serializers.ValidationError("Saisissez une humidité finie entre 0 et 100 %.")
         return value
 
 
@@ -47,17 +47,17 @@ class RefrigeratorConfigSerializer(serializers.ModelSerializer):
     def validate_name(self, value):
         value = value.strip()
         if not value:
-            raise serializers.ValidationError("The refrigerator name is required.")
+            raise serializers.ValidationError("Le nom du réfrigérateur est requis.")
         return value
 
     def validate_min_humidity(self, value):
         if not math.isfinite(value) or not 0 <= value <= 100:
-            raise serializers.ValidationError("Humidity must be between 0 and 100%.")
+            raise serializers.ValidationError("L'humidité doit être comprise entre 0 et 100 %.")
         return value
 
     def validate_max_humidity(self, value):
         if not math.isfinite(value) or not 0 <= value <= 100:
-            raise serializers.ValidationError("Humidity must be between 0 and 100%.")
+            raise serializers.ValidationError("L'humidité doit être comprise entre 0 et 100 %.")
         return value
 
     def validate(self, attrs):
@@ -68,14 +68,14 @@ class RefrigeratorConfigSerializer(serializers.ModelSerializer):
         for field in ("min_temperature", "max_temperature"):
             value = values[field]
             if value is None or not math.isfinite(value) or not -40 <= value <= 80:
-                raise serializers.ValidationError({field: "Use a finite value between -40 and 80 °C."})
+                raise serializers.ValidationError({field: "Utilisez une valeur finie entre -40 et 80 °C."})
         if values["min_temperature"] >= values["max_temperature"]:
             raise serializers.ValidationError(
-                {"max_temperature": "Maximum temperature must be greater than the minimum."}
+                {"max_temperature": "La température maximale doit être supérieure à la minimale."}
             )
         if values["min_humidity"] >= values["max_humidity"]:
             raise serializers.ValidationError(
-                {"max_humidity": "Maximum humidity must be greater than the minimum."}
+                {"max_humidity": "L'humidité maximale doit être supérieure à la minimale."}
             )
         return attrs
 
@@ -92,7 +92,7 @@ class CallAttemptSerializer(serializers.ModelSerializer):
 
     def get_phone_number(self, obj):
         if len(obj.phone_number) < 5:
-            return "Not configured"
+            return "Non configuré"
         return f"{obj.phone_number[:4]}••••{obj.phone_number[-3:]}"
 
 
@@ -107,7 +107,7 @@ class AuditLogSerializer(serializers.ModelSerializer):
 
     def get_actor(self, obj):
         if not obj.actor:
-            return "System"
+            return "Système"
         return obj.actor.get_full_name() or obj.actor.username
 
 
@@ -154,12 +154,12 @@ class UserSerializer(serializers.ModelSerializer):
         if value and get_user_model().objects.filter(email__iexact=value).exclude(
             pk=self.instance.pk if self.instance else None
         ).exists():
-            raise serializers.ValidationError("An account with this email already exists.")
+            raise serializers.ValidationError("Un compte utilise déjà cette adresse e-mail.")
         return value
 
     def validate_phone_number(self, value):
         if value and not PHONE_RE.fullmatch(value):
-            raise serializers.ValidationError("Use E.164 format, for example +212612345678.")
+            raise serializers.ValidationError("Utilisez le format E.164, par exemple +212612345678.")
         return value
 
     def validate(self, attrs):
@@ -174,13 +174,13 @@ class UserSerializer(serializers.ModelSerializer):
         )
         if role == UserProfile.TECHNICIAN:
             if level not in (1, 2, 3):
-                raise serializers.ValidationError({"technician_level": "Select technician level 1, 2, or 3."})
+                raise serializers.ValidationError({"technician_level": "Sélectionnez le niveau de technicien 1, 2 ou 3."})
             if not phone:
                 raise serializers.ValidationError(
-                    {"phone_number": "A telephone number is required for alert calls."}
+                    {"phone_number": "Un numéro de téléphone est requis pour les appels d'alerte."}
                 )
         if not self.instance and not attrs.get("password"):
-            raise serializers.ValidationError({"password": "A password is required."})
+            raise serializers.ValidationError({"password": "Un mot de passe est requis."})
         return attrs
 
     @transaction.atomic

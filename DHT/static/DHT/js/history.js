@@ -52,7 +52,7 @@
         const labelIndexes = [...new Set([0, Math.floor((data.length - 1) / 2), data.length - 1])];
         labelIndexes.forEach(index => {
             const date = new Date(data[index].date);
-            const label = new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(date);
+            const label = new Intl.DateTimeFormat("fr-FR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(date);
             const px = Math.min(width - pad.right - 75, Math.max(pad.left, x(index) - 35));
             context.fillText(label, px, height - 10);
         });
@@ -74,25 +74,25 @@
 
     async function loadHistory() {
         const rows = document.getElementById("history-rows");
-        rows.innerHTML = '<tr><td colspan="6" class="loading-cell"><span class="spinner"></span>Loading measurements…</td></tr>';
+        rows.innerHTML = '<tr><td colspan="6" class="loading-cell"><span class="spinner"></span>Chargement des mesures…</td></tr>';
         try {
             const data = await App.api(`/api/history/?${query()}`);
             pageCount = data.num_pages;
             currentPage = data.page;
             chartData = data.chart_data;
-            document.getElementById("history-count").textContent = `${data.count} measurement${data.count === 1 ? "" : "s"}`;
+            document.getElementById("history-count").textContent = `${data.count} mesure${data.count === 1 ? "" : "s"}`;
             rows.innerHTML = data.results.length ? data.results.map(item => `<tr>
                 <td>${App.escapeHtml(App.formatDate(item.date))}</td><td>${App.escapeHtml(item.refrigerator)}</td>
-                <td><strong>${Number(item.temperature).toFixed(1)} °C</strong></td><td><strong>${Number(item.humidity).toFixed(1)}%</strong></td>
+                <td><strong>${Number(item.temperature).toFixed(1)} °C</strong></td><td><strong>${Number(item.humidity).toFixed(1)} %</strong></td>
                 <td>${App.badge(item.status)}</td><td>${App.anomalies(item.anomalies)}</td>
-            </tr>`).join("") : '<tr><td colspan="6" class="empty-state"><strong>No measurements found</strong>Try a wider date range or wait for a device reading.</td></tr>';
-            document.getElementById("history-page").textContent = `Page ${data.page} of ${data.num_pages}`;
+            </tr>`).join("") : '<tr><td colspan="6" class="empty-state"><strong>Aucune mesure trouvée</strong>Élargissez la période ou attendez une mesure du dispositif.</td></tr>';
+            document.getElementById("history-page").textContent = `Page ${data.page} sur ${data.num_pages}`;
             document.getElementById("history-prev").disabled = data.page <= 1;
             document.getElementById("history-next").disabled = data.page >= data.num_pages;
             App.showError(document.getElementById("history-error"), "");
             drawCharts();
         } catch (error) {
-            rows.innerHTML = '<tr><td colspan="6" class="empty-state">Unable to load measurement history.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="6" class="empty-state">Impossible de charger l\'historique des mesures.</td></tr>';
             App.showError(document.getElementById("history-error"), App.formatErrors(error.data));
             chartData = [];
             drawCharts();
@@ -104,7 +104,7 @@
         const start = document.getElementById("history-start").value;
         const end = document.getElementById("history-end").value;
         if (start && end && start > end) {
-            App.showError(document.getElementById("history-error"), "Start date must be before end date.");
+            App.showError(document.getElementById("history-error"), "La date de début doit précéder la date de fin.");
             return;
         }
         currentPage = 1;
@@ -121,24 +121,24 @@
     document.getElementById("export-csv").addEventListener("click", async event => {
         const button = event.currentTarget;
         const period = document.getElementById("export-period").value;
-        App.setLoading(button, true, "Preparing…");
+        App.setLoading(button, true, "Préparation…");
         try {
             const response = await fetch(`/export/csv/?period=${encodeURIComponent(period)}`, { credentials: "same-origin", headers: { "Accept": "text/csv, */*;q=0.8" } });
             if (response.status === 401) { window.location.assign("/login/?next=/history/"); return; }
             if (!response.ok) {
-                let message = "CSV export failed.";
-                try { message = App.formatErrors(await response.json()); } catch (_) { /* retain fallback */ }
+                let message = "Échec de l'export CSV.";
+                try { message = App.formatErrors(await response.json()); } catch (_) { /* conserver le message par défaut */ }
                 throw new Error(message);
             }
             const blob = await response.blob();
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
-            link.download = `coldchain_measurements_${period}_months.csv`;
+            link.download = `mesures_coldchain_${period}_mois.csv`;
             document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
-            App.toast(`CSV for the last ${period === "1" ? "month" : `${period} months`} downloaded.`);
+            App.toast(`CSV téléchargé pour ${period === "1" ? "le dernier mois" : `les ${period} derniers mois`}.`);
         } catch (error) {
-            App.toast(error.message || "CSV export failed.", "error");
+            App.toast(error.message || "Échec de l'export CSV.", "error");
         } finally {
             App.setLoading(button, false);
         }

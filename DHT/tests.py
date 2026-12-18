@@ -390,7 +390,7 @@ class TemperatureExposureTests(ColdChainTestCase):
         )
         event = AuditLog.objects.get(event_type=AuditLog.PRODUCT_DISCARD)
         self.assertEqual(event.details["message"], "PRODUCT MUST BE DISCARDED")
-        self.assertIn("not direct product core temperature", event.details["basis"])
+        self.assertIn("température à cœur du produit", event.details["basis"])
 
     def test_missing_measurements_flag_gap_without_resetting_as_safe(self):
         record_measurement(12, 45, recorded_at=self.start)
@@ -420,14 +420,14 @@ class TelephonyTests(ColdChainTestCase):
         attempt = CallAttempt.objects.get()
         self.assertEqual(attempt.status, CallAttempt.SIMULATED)
         self.assertFalse(attempt.provider_response["real_call_placed"])
-        self.assertIn("SIMULATION ONLY", attempt.error)
+        self.assertIn("SIMULATION UNIQUEMENT", attempt.error)
 
     def test_no_recipient_and_missing_phone_are_logged_as_failures(self):
         for _ in range(4):
             record_measurement(12, 45)
         attempt = CallAttempt.objects.get()
         self.assertEqual(attempt.status, CallAttempt.FAILED)
-        self.assertIn("No active technician", attempt.error)
+        self.assertIn("Aucun technicien actif", attempt.error)
 
     @override_settings(TELEPHONY_PROVIDER="disabled")
     def test_disabled_provider_is_not_a_call_success(self):
@@ -443,7 +443,7 @@ class TelephonyTests(ColdChainTestCase):
             record_measurement(12, 45)
         attempt = CallAttempt.objects.get()
         self.assertEqual(attempt.status, CallAttempt.FAILED)
-        self.assertIn("credentials", attempt.error)
+        self.assertIn("identifiants", attempt.error)
 
     def test_dispatching_same_escalation_again_does_not_duplicate_calls(self):
         self.create_user("tech3", level=3)
@@ -488,7 +488,7 @@ class HistoryDashboardAndFrontendTests(ColdChainTestCase):
         content = one_month.content.decode("utf-8-sig")
         self.assertEqual(one_month.status_code, 200)
         self.assertEqual(one_month["Content-Type"], "text/csv; charset=utf-8")
-        self.assertIn("Timestamp (UTC)", content)
+        self.assertIn("Horodatage (UTC)", content)
         self.assertEqual(len(content.strip().splitlines()), 2)
         three_months = self.client.get("/export/csv/?period=3").content.decode("utf-8-sig")
         self.assertEqual(len(three_months.strip().splitlines()), 3)

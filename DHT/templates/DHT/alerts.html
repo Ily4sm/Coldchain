@@ -1,24 +1,24 @@
 {% extends "DHT/base.html" %}
 {% load static %}
-{% block title %}Alerts{% endblock %}
-{% block page_heading %}Alert management{% endblock %}
+{% block title %}Alertes{% endblock %}
+{% block page_heading %}Gestion des alertes{% endblock %}
 {% block content %}
-<section class="page-intro"><div><h2>Anomaly & escalation history</h2><p>Review active alerts, telephone attempts, and the complete escalation trail.</p></div><div class="page-actions"><select id="alert-filter" aria-label="Filter alerts"><option value="active">Active alerts</option><option value="">All alert cycles</option><option value="monitoring">Below trigger threshold</option><option value="resolved">Resolved</option><option value="stopped">Stopped</option></select><button class="button button-secondary" id="refresh-alerts">Refresh</button></div></section>
-<div class="alert-box info"><strong>Escalation policy</strong> First call at T=4 to Level 3, then T=7 to Level 2, and T=10 to Level 1. Further ignored anomalies notify the Level 1 supervisor every three readings.</div>
+<section class="page-intro"><div><h2>Historique des anomalies et escalades</h2><p>Consultez les alertes actives, les appels téléphoniques et l'historique complet des escalades.</p></div><div class="page-actions"><select id="alert-filter" aria-label="Filtrer les alertes"><option value="active">Alertes actives</option><option value="">Tous les cycles d'alerte</option><option value="monitoring">Sous le seuil de déclenchement</option><option value="resolved">Résolues</option><option value="stopped">Arrêtées</option></select><button class="button button-secondary" id="refresh-alerts">Actualiser</button></div></section>
+<div class="alert-box info"><strong>Politique d'escalade</strong> Premier appel à T=4 vers le niveau 3, puis à T=7 vers le niveau 2 et à T=10 vers le niveau 1. Si les anomalies persistent, le superviseur de niveau 1 est notifié toutes les trois mesures.</div>
 <div id="alerts-error" class="alert-box danger" role="alert" hidden></div>
-<section class="alert-summary-strip"><div><span>Open alerts</span><strong id="open-alert-count">—</strong></div><div><span>Permission</span><strong>{% if can_manage_alerts %}Can stop alerts{% else %}Read-only{% endif %}</strong></div><div><span>Telephone evidence</span><strong>Every attempt is logged</strong></div></section>
-<div id="alerts-loading" class="loading-state"><span class="spinner"></span>Loading alert records…</div>
+<section class="alert-summary-strip"><div><span>Alertes ouvertes</span><strong id="open-alert-count">—</strong></div><div><span>Autorisation</span><strong>{% if can_manage_alerts %}Arrêt des alertes autorisé{% else %}Lecture seule{% endif %}</strong></div><div><span>Preuves téléphoniques</span><strong>Chaque tentative est enregistrée</strong></div></section>
+<div id="alerts-loading" class="loading-state"><span class="spinner"></span>Chargement des alertes…</div>
 <section id="alerts-list" class="alerts-list" aria-live="polite"></section>
-<div id="alerts-empty" class="empty-state panel" hidden><strong>No alerts in this view</strong><p>Alert cycles and their historical records will appear here.</p></div>
+<div id="alerts-empty" class="empty-state panel" hidden><strong>Aucune alerte dans cette vue</strong><p>Les cycles d'alerte et leur historique apparaîtront ici.</p></div>
 
 <dialog id="stop-dialog" class="modal-dialog">
     <form id="stop-alert-form" method="dialog">
-        <div class="dialog-heading"><div><p class="eyebrow">Authorized action</p><h3>Stop active alert <span id="stop-alert-number"></span></h3></div><button type="button" class="icon-button dialog-close" aria-label="Close">×</button></div>
-        <div class="alert-box warning"><strong>This stops the current escalation only.</strong> Sensor measurements, historical records, and temperature-exposure tracking continue. A later anomaly starts a new cycle.</div>
+        <div class="dialog-heading"><div><p class="eyebrow">Action autorisée</p><h3>Arrêter l'alerte active <span id="stop-alert-number"></span></h3></div><button type="button" class="icon-button dialog-close" aria-label="Fermer">×</button></div>
+        <div class="alert-box warning"><strong>Cette action arrête uniquement l'escalade actuelle.</strong> Les mesures du capteur, l'historique et le suivi de l'exposition en température continuent. Une nouvelle anomalie démarre un nouveau cycle.</div>
         <input type="hidden" id="stop-alert-id">
-        <div class="form-group"><label for="stop-reason">Reason / action taken (optional)</label><textarea id="stop-reason" rows="3" maxlength="2000" placeholder="e.g. Refrigerator door closed and temperature recovering"></textarea></div>
+        <div class="form-group"><label for="stop-reason">Motif / action effectuée (facultatif)</label><textarea id="stop-reason" rows="3" maxlength="2000" placeholder="ex. Porte du réfrigérateur fermée et température en baisse"></textarea></div>
         <div id="stop-error" class="form-error-summary" role="alert" hidden></div>
-        <div class="form-actions"><button type="button" class="button button-ghost dialog-close">Cancel</button><button type="submit" class="button button-danger" id="confirm-stop">Confirm stop alert</button></div>
+        <div class="form-actions"><button type="button" class="button button-ghost dialog-close">Annuler</button><button type="submit" class="button button-danger" id="confirm-stop">Confirmer l'arrêt</button></div>
     </form>
 </dialog>
 {% endblock %}

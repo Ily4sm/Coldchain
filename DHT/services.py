@@ -78,7 +78,7 @@ def _process_exposure(state, measurement, config, temperature_abnormal, timestam
                     created_at=timestamp,
                     details={
                         "gap_seconds": gap,
-                        "message": "Measurements were missing; continuity is uncertain and the exposure was not treated as safe.",
+                        "message": "Des mesures manquent ; la continuité est incertaine et l'exposition n'a pas été considérée comme sûre.",
                     },
                 )
 
@@ -98,7 +98,7 @@ def _process_exposure(state, measurement, config, temperature_abnormal, timestam
                     "message": "PRODUCT MUST BE DISCARDED",
                     "duration_seconds": exposure.duration_seconds,
                     "has_data_gap": exposure.has_data_gap,
-                    "basis": "Refrigerator air temperature exposure, not direct product core temperature.",
+                    "basis": "Exposition de l'air du réfrigérateur, et non mesure directe de la température à cœur du produit.",
                 },
             )
         exposure.save()
@@ -120,7 +120,7 @@ def _process_exposure(state, measurement, config, temperature_abnormal, timestam
 def record_measurement(temperature, humidity, reading_id=None, recorded_at=None):
     """Record one reading and atomically advance all backend monitoring state."""
     if not math.isfinite(temperature) or not math.isfinite(humidity):
-        raise ValueError("Temperature and humidity must be finite numbers.")
+        raise ValueError("La température et l'humidité doivent être des nombres finis.")
     timestamp = recorded_at or timezone.now()
     if timezone.is_naive(timestamp):
         timestamp = timezone.make_aware(timestamp, timezone.utc)
@@ -228,7 +228,7 @@ def stop_alert(alert_id, user, reason="", stopped_at=None):
         if not alert:
             raise Alert.DoesNotExist
         if alert.status != Alert.ACTIVE:
-            raise AlertStateError("Only an active alert can be stopped.")
+            raise AlertStateError("Seule une alerte active peut être arrêtée.")
         state = _locked_singleton(MonitoringState)
         previous_level = alert.current_level
         alert.status = Alert.STOPPED
