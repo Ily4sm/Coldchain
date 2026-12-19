@@ -74,7 +74,7 @@
 
     async function loadHistory() {
         const rows = document.getElementById("history-rows");
-        rows.innerHTML = '<tr><td colspan="6" class="loading-cell"><span class="spinner"></span>Chargement des mesures…</td></tr>';
+        rows.innerHTML = '<tr><td colspan="6" class="loading-cell"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>Chargement des mesures…</td></tr>';
         try {
             const data = await App.api(`/api/history/?${query()}`);
             pageCount = data.num_pages;
@@ -85,14 +85,14 @@
                 <td>${App.escapeHtml(App.formatDate(item.date))}</td><td>${App.escapeHtml(item.refrigerator)}</td>
                 <td><strong>${Number(item.temperature).toFixed(1)} °C</strong></td><td><strong>${Number(item.humidity).toFixed(1)} %</strong></td>
                 <td>${App.badge(item.status)}</td><td>${App.anomalies(item.anomalies)}</td>
-            </tr>`).join("") : '<tr><td colspan="6" class="empty-state"><strong>Aucune mesure trouvée</strong>Élargissez la période ou attendez une mesure du dispositif.</td></tr>';
+            </tr>`).join("") : '<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-inbox" aria-hidden="true"></i><strong>Aucune mesure trouvée</strong>Élargissez la période ou attendez une mesure du dispositif.</td></tr>';
             document.getElementById("history-page").textContent = `Page ${data.page} sur ${data.num_pages}`;
             document.getElementById("history-prev").disabled = data.page <= 1;
             document.getElementById("history-next").disabled = data.page >= data.num_pages;
             App.showError(document.getElementById("history-error"), "");
             drawCharts();
         } catch (error) {
-            rows.innerHTML = '<tr><td colspan="6" class="empty-state">Impossible de charger l\'historique des mesures.</td></tr>';
+            rows.innerHTML = '<tr><td colspan="6" class="empty-state"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Impossible de charger l\'historique des mesures.</td></tr>';
             App.showError(document.getElementById("history-error"), App.formatErrors(error.data));
             chartData = [];
             drawCharts();

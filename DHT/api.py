@@ -6,7 +6,7 @@ from datetime import datetime, time
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
-from django.db.models import Prefetch
+from django.db.models import Count, Prefetch, Q
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
@@ -20,12 +20,20 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .authentication import DeviceKeyAuthentication
-from .models import Alert, AuditLog, Dht11, MonitoringState, RefrigeratorConfig, TemperatureExposure
+from .models import (
+    Alert, AuditLog, Dht11, MonitoringState, PushSubscription, RefrigeratorConfig,
+    TemperatureExposure,
+)
 from .permissions import CanStopAlerts, IsAdministrator
+from .push import (
+    PushConfigurationError, alerts_provider, mask_endpoint, push_configured,
+    send_test_notification,
+)
 from .serializers import (
     AlertSerializer,
     AuditLogSerializer,
     DHT11serialize,
+    PushSubscriptionSerializer,
     RefrigeratorConfigSerializer,
     UserSerializer,
 )
@@ -98,7 +106,7 @@ class DashboardView(APIView):
         now = timezone.now()
         current_alert = state.current_alert
         if current_alert:
-            current_alert = Alert.objects.prefetch_related("logs__actor", "call_attempts").get(
+            current_alert = Alert.objects.prefetch_related("logs__actor", "push_attempts").get(
                 pk=current_alert.pk
             )
         exposure = state.current_exposure
@@ -140,9 +148,10 @@ class DashboardView(APIView):
             "temperature_exposure": exposure_data,
             "critical_event": critical_data,
             "configuration": RefrigeratorConfigSerializer(config).data,
-            "telephony": {
-                "mode": getattr(settings, "TELEPHONY_PROVIDER", "disabled"),
-                "real_calls_enabled": getattr(settings, "TELEPHONY_PROVIDER", "disabled") == "twilio",
+            "push": {
+                "mode": alerts_provider(),
+                "enabled": push_configured() and alerts_provider() == "webpush",
+                "subscriptions": request.user.push_subscriptions.filter(is_active=True).count(),
             },
         })
 
@@ -186,7 +195,7 @@ class AlertQuerysetMixin:
     def alerts_queryset(self):
         return Alert.objects.select_related("stopped_by", "latest_measurement").prefetch_related(
             Prefetch("logs", queryset=AuditLog.objects.select_related("actor")),
-            "call_attempts",
+            "push_attempts",
         )
 
 
@@ -201,7 +210,10 @@ class AlertListView(AlertQuerysetMixin, APIView):
             if requested_status not in valid_statuses:
                 raise ValidationError({"status": "État d'alerte inconnu."})
             queryset = queryset.filter(status=requested_status)
-        return Response({"data": AlertSerializer(queryset, many=True).data})
+        return Response({
+            "data": AlertSerializer(queryset, many=True).data,
+            "active_count": Alert.objects.filter(status=Alert.ACTIVE).count(),
+        })
 
 
 class StopAlertView(APIView):
@@ -216,6 +228,85 @@ class StopAlertView(APIView):
             return Response({"detail": str(exc)}, status=http_status.HTTP_400_BAD_REQUEST)
         alert = AlertQuerysetMixin().alerts_queryset().get(pk=alert.pk)
         return Response(AlertSerializer(alert).data)
+
+
+class PushStatusView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        subscriptions = request.user.push_subscriptions.filter(is_active=True).order_by("-updated_at")
+        active_alerts = list(
+            Alert.objects.filter(status=Alert.ACTIVE)
+            .order_by("id")
+            .values("id", "current_level", "counter", "anomaly_type", "triggered_at")[:10]
+        )
+        return Response({
+            "mode": alerts_provider(),
+            "enabled": push_configured() and alerts_provider() == "webpush",
+            "configured": push_configured(),
+            "vapid_public_key": getattr(settings, "WEBPUSH_VAPID_PUBLIC_KEY", ""),
+            "subscriptions": [
+                {
+                    "id": item.id,
+                    "endpoint": mask_endpoint(item.endpoint),
+                    "created_at": item.created_at,
+                    "last_seen_at": item.last_seen_at,
+                }
+                for item in subscriptions
+            ],
+            "subscription_count": subscriptions.count(),
+            "active_alerts": active_alerts,
+            "server_time": timezone.now(),
+        })
+
+
+class PushSubscribeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = PushSubscriptionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        now = timezone.now()
+        subscription, created = PushSubscription.objects.update_or_create(
+            endpoint=data["endpoint"],
+            defaults={
+                "user": request.user,
+                "p256dh": data["p256dh"],
+                "auth": data["auth"],
+                "user_agent": (request.headers.get("User-Agent", "") or "")[:255],
+                "is_active": True,
+                "last_seen_at": now,
+            },
+        )
+        return Response(
+            PushSubscriptionSerializer(subscription).data,
+            status=http_status.HTTP_201_CREATED if created else http_status.HTTP_200_OK,
+        )
+
+
+class PushUnsubscribeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        endpoint = str(request.data.get("endpoint", "")).strip()
+        if not endpoint:
+            raise ValidationError({"endpoint": "Le point de terminaison push est requis."})
+        deleted, _ = PushSubscription.objects.filter(
+            user=request.user, endpoint=endpoint
+        ).delete()
+        return Response({"deleted": deleted})
+
+
+class PushTestView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            result = send_test_notification(request.user)
+        except PushConfigurationError as exc:
+            return Response({"detail": str(exc)}, status=http_status.HTTP_400_BAD_REQUEST)
+        return Response(result)
 
 
 def _parse_filter_datetime(value, end_of_day=False):
@@ -282,7 +373,17 @@ class UserListView(APIView):
     permission_classes = [IsAdministrator]
 
     def get(self, request):
-        users = get_user_model().objects.select_related("profile").order_by("username")
+        users = (
+            get_user_model()
+            .objects.select_related("profile")
+            .annotate(
+                active_push_subscription_count=Count(
+                    "push_subscriptions",
+                    filter=Q(push_subscriptions__is_active=True),
+                )
+            )
+            .order_by("username")
+        )
         return Response({"data": UserSerializer(users, many=True).data})
 
     def post(self, request):

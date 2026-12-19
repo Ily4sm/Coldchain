@@ -3,8 +3,33 @@
 {% block title %}Journal d'audit{% endblock %}
 {% block page_heading %}Journal d'audit{% endblock %}
 {% block content %}
-<section class="page-intro"><div><h2>Événements persistants du système et des utilisateurs</h2><p>Suivez les alertes, escalades, appels, configurations, arrêts et événements de sécurité des produits.</p></div><div class="page-actions"><select id="audit-filter" aria-label="Filtrer les événements d'audit"><option value="">Tous les types d'événements</option><option value="alert.created">Alerte créée</option><option value="alert.escalated">Alerte escaladée</option><option value="alert.stopped">Alerte arrêtée</option><option value="alert.resolved">Alerte résolue</option><option value="call.attempt">Tentative d'appel</option><option value="product.discard">Élimination du produit</option><option value="exposure.started">Exposition démarrée</option><option value="exposure.data_gap">Interruption des mesures</option><option value="config.updated">Configuration modifiée</option><option value="user.created">Utilisateur créé</option><option value="user.updated">Utilisateur modifié</option></select><button class="button button-secondary" id="refresh-audit">Actualiser</button></div></section>
+<section class="page-intro">
+    <div><h2>Événements persistants du système et des utilisateurs</h2><p>Suivez les alertes, escalades, notifications push, configurations, arrêts et événements de sécurité des produits.</p></div>
+    <div class="page-actions">
+        <select id="audit-filter" aria-label="Filtrer les événements d'audit">
+            <option value="">Tous les types d'événements</option>
+            <option value="alert.created">Alerte créée</option>
+            <option value="alert.escalated">Alerte escaladée</option>
+            <option value="alert.stopped">Alerte arrêtée</option>
+            <option value="alert.resolved">Alerte résolue</option>
+            <option value="push.attempt">Notification push</option>
+            <option value="push.test">Test de notification push</option>
+            <option value="product.discard">Élimination du produit</option>
+            <option value="exposure.started">Exposition démarrée</option>
+            <option value="exposure.data_gap">Interruption des mesures</option>
+            <option value="config.updated">Configuration modifiée</option>
+            <option value="user.created">Utilisateur créé</option>
+            <option value="user.updated">Utilisateur modifié</option>
+        </select>
+        <button class="button button-secondary" id="refresh-audit"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>Actualiser</span></button>
+    </div>
+</section>
 <div id="audit-error" class="alert-box danger" role="alert" hidden></div>
-<section class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">500 enregistrements récents maximum</p><h3 id="audit-count">Chargement des événements…</h3></div></div><div class="table-scroll"><table><thead><tr><th>Horodatage (UTC)</th><th>Événement</th><th>Alerte</th><th>Exposition</th><th>Utilisateur responsable</th><th>Détails de l'événement</th></tr></thead><tbody id="audit-rows"><tr><td colspan="6" class="loading-cell"><span class="spinner"></span>Chargement du journal d'audit…</td></tr></tbody></table></div></section>
+<section class="panel table-panel">
+    <div class="panel-heading">
+        <div class="panel-title"><span class="panel-icon cyan" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span><div><p class="eyebrow">500 enregistrements récents maximum</p><h3 id="audit-count">Chargement des événements…</h3></div></div>
+    </div>
+    <div class="table-scroll"><table><thead><tr><th>Horodatage (UTC)</th><th>Événement</th><th>Alerte</th><th>Exposition</th><th>Utilisateur responsable</th><th>Détails de l'événement</th></tr></thead><tbody id="audit-rows"><tr><td colspan="6" class="loading-cell"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>Chargement du journal d'audit…</td></tr></tbody></table></div>
+</section>
 {% endblock %}
 {% block scripts %}<script src="{% static 'DHT/js/audit.js' %}"></script>{% endblock %}

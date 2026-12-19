@@ -5,8 +5,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Surveillance de la chaîne du froid d'un réfrigérateur de laboratoire">
-    <title>{% block title %}Tableau de bord{% endblock %} · Cold Chain</title>
+    <meta name="theme-color" content="#0c233a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="ColdChain">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>{% block title %}Tableau de bord{% endblock %} · ColdChain</title>
     <link rel="icon" href="{% static 'DHT/images/favicon.svg' %}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{% static 'DHT/images/icon-192.png' %}">
+    <link rel="manifest" href="{% url 'manifest' %}">
+    <link rel="stylesheet" href="{% static 'DHT/vendor/fontawesome/css/all.min.css' %}">
     <link rel="stylesheet" href="{% static 'DHT/css/app.css' %}">
     {% block extra_head %}{% endblock %}
 </head>
@@ -15,42 +23,41 @@
 <div class="app-layout">
     <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
         <div class="brand">
-            <span class="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M12 2v20M4.2 6.5l15.6 11M4.2 17.5l15.6-11M8.5 4l3.5 2 3.5-2M8.5 20l3.5-2 3.5 2M3.8 10l3.4 2.1-.1 4M20.2 14l-3.4-2.1.1-4M3.8 14l3.4-2.1-.1-4M20.2 10l-3.4 2.1.1 4"/></svg>
-            </span>
-            <div><strong>Cold Chain</strong><span>Surveillance de laboratoire</span></div>
+            <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-snowflake"></i></span>
+            <div class="brand-copy"><strong>ColdChain</strong><span>Surveillance de laboratoire</span></div>
         </div>
-        <nav class="nav-list">
-            <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                Tableau de bord
+        <nav class="nav-list" aria-label="Sections de l'application">
+            <p class="nav-section">Pilotage</p>
+            <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-gauge-high"></i></span>
+                <span>Tableau de bord</span>
             </a>
-            <a href="{% url 'alerts' %}" class="nav-link {% if request.resolver_match.url_name == 'alerts' %}active{% endif %}">
-                <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-                Alertes
+            <a href="{% url 'alerts' %}" class="nav-link {% if request.resolver_match.url_name == 'alerts' %}active{% endif %}"{% if request.resolver_match.url_name == 'alerts' %} aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-bell"></i></span>
+                <span>Alertes</span>
             </a>
-            <a href="{% url 'history' %}" class="nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}">
-                <svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 16l4-5 4 3 5-8"/></svg>
-                Historique et rapports
+            <a href="{% url 'history' %}" class="nav-link {% if request.resolver_match.url_name == 'history' %}active{% endif %}"{% if request.resolver_match.url_name == 'history' %} aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
+                <span>Historique et rapports</span>
             </a>
             {% if is_administrator %}
             <p class="nav-section">Administration</p>
-            <a href="{% url 'configuration' %}" class="nav-link {% if request.resolver_match.url_name == 'configuration' %}active{% endif %}">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
-                Configuration
+            <a href="{% url 'configuration' %}" class="nav-link {% if request.resolver_match.url_name == 'configuration' %}active{% endif %}"{% if request.resolver_match.url_name == 'configuration' %} aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
+                <span>Configuration</span>
             </a>
-            <a href="{% url 'users' %}" class="nav-link {% if request.resolver_match.url_name == 'users' %}active{% endif %}">
-                <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
-                Gestion des utilisateurs
+            <a href="{% url 'users' %}" class="nav-link {% if request.resolver_match.url_name == 'users' %}active{% endif %}"{% if request.resolver_match.url_name == 'users' %} aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+                <span>Gestion des utilisateurs</span>
             </a>
-            <a href="{% url 'audit' %}" class="nav-link {% if request.resolver_match.url_name == 'audit' %}active{% endif %}">
-                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
-                Journal d'audit
+            <a href="{% url 'audit' %}" class="nav-link {% if request.resolver_match.url_name == 'audit' %}active{% endif %}"{% if request.resolver_match.url_name == 'audit' %} aria-current="page"{% endif %}>
+                <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+                <span>Journal d'audit</span>
             </a>
             {% endif %}
         </nav>
         <div class="sidebar-note">
-            <span class="status-dot normal"></span>
+            <span class="sidebar-note-icon" aria-hidden="true"><i class="fa-solid fa-microchip"></i></span>
             <div><strong>Réfrigérateur unique</strong><span>DHT11 · ESP8266</span></div>
         </div>
     </aside>
@@ -59,18 +66,18 @@
     <div class="workspace">
         <header class="topbar">
             <div class="topbar-heading">
-                <button class="icon-button menu-button" id="menu-button" aria-label="Ouvrir la navigation" aria-expanded="false">
-                    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <button class="icon-button menu-button" id="menu-button" aria-label="Ouvrir la navigation" aria-expanded="false" aria-controls="sidebar">
+                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
                 </button>
                 <div><p class="eyebrow">Chaîne du froid · Laboratoire</p><h1>{% block page_heading %}Tableau de bord{% endblock %}</h1></div>
             </div>
             <div class="account-area">
                 <div class="account-copy"><strong>{{ request.user.get_full_name|default:request.user.username }}</strong><span>{{ role_label }}{% if technician_level %} · Niveau {{ technician_level }}{% endif %}</span></div>
-                <span class="avatar" aria-hidden="true">{{ request.user.username|first|upper }}</span>
+                <span class="avatar" aria-hidden="true">{% if request.user.first_name %}{{ request.user.first_name|first|upper }}{% else %}{{ request.user.username|first|upper }}{% endif %}</span>
                 <form method="post" action="{% url 'logout' %}">
                     {% csrf_token %}
-                    <button type="submit" class="button button-ghost button-small" title="Se déconnecter">
-                        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                    <button type="submit" class="button button-ghost button-small logout-button" title="Se déconnecter" aria-label="Se déconnecter">
+                        <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
                         <span class="logout-label">Se déconnecter</span>
                     </button>
                 </form>
@@ -83,6 +90,19 @@
         <footer class="app-footer"><span>ColdChain</span></footer>
     </div>
 </div>
+<div class="emergency-overlay" id="emergency-overlay" role="alertdialog" aria-modal="true" aria-labelledby="emergency-title" aria-describedby="emergency-details" hidden>
+    <div class="emergency-dialog">
+        <span class="emergency-beacon" aria-hidden="true"><i class="fa-solid fa-tower-broadcast"></i></span>
+        <p class="eyebrow">Alerte critique de température</p>
+        <h2 id="emergency-title">ALERTE COLDCHAIN</h2>
+        <p id="emergency-details"></p>
+        <p class="emergency-hint" id="emergency-audio-hint"></p>
+        <div class="emergency-actions">
+            <button type="button" class="button button-danger" id="emergency-ack"><i class="fa-solid fa-volume-xmark" aria-hidden="true"></i><span>Acquitter la sirène</span></button>
+            <a class="button button-secondary" id="emergency-link" href="{% url 'alerts' %}">Voir les alertes</a>
+        </div>
+    </div>
+</div>
 <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 <script>
     window.COLDCHAIN = {
@@ -92,6 +112,7 @@
     };
 </script>
 <script src="{% static 'DHT/js/app.js' %}"></script>
+<script src="{% static 'DHT/js/push.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

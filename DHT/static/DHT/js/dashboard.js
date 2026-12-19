@@ -5,12 +5,18 @@
     let exposureTicker = null;
 
     function text(id, value) { $(id).textContent = value; }
+    function setBadge(id, status, label, icon) {
+        const element = $(id);
+        element.className = `status-badge ${status}`;
+        element.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i>${App.escapeHtml(label)}`;
+    }
     function hasAnomaly(measurement, parameter) {
         return Boolean(measurement && measurement.anomalies.some(code => code.startsWith(parameter)));
     }
 
     function renderExposure(exposure) {
         if (exposureTicker) window.clearInterval(exposureTicker);
+        $("exposure-panel").classList.toggle("gap", Boolean(exposure && exposure.has_data_gap));
         if (!exposure) {
             text("exposure-duration", "0 h 00 min");
             text("exposure-details", "Aucun épisode de température anormale en cours.");
@@ -41,20 +47,21 @@
         text("counter", data.anomaly_counter);
         text("last-measurement", App.timeAgo(data.seconds_since_measurement));
         $("stale-banner").hidden = !data.measurement_stale;
-        $("sensor-state").className = `status-badge ${data.measurement_stale ? "warning" : "normal"}`;
-        text("sensor-state", data.measurement_stale ? "Données obsolètes / manquantes" : "Mesures à jour");
+        setBadge(
+            "sensor-state",
+            data.measurement_stale ? "warning" : "normal",
+            data.measurement_stale ? "Données obsolètes / manquantes" : "Mesures à jour",
+            data.measurement_stale ? "fa-triangle-exclamation" : "fa-circle-check"
+        );
 
         if (measurement) {
             text("temperature", Number(measurement.temperature).toFixed(1));
             text("humidity", Number(measurement.humidity).toFixed(1));
             const tempAbnormal = hasAnomaly(measurement, "temperature");
             const humidityAbnormal = hasAnomaly(measurement, "humidity");
-            $("temperature-state").className = `status-badge ${tempAbnormal ? "danger" : "normal"}`;
-            text("temperature-state", tempAbnormal ? "Hors plage" : "Dans la plage");
-            $("humidity-state").className = `status-badge ${humidityAbnormal ? "danger" : "normal"}`;
-            text("humidity-state", humidityAbnormal ? "Hors plage" : "Dans la plage");
+            setBadge("temperature-state", tempAbnormal ? "danger" : "normal", tempAbnormal ? "Hors plage" : "Dans la plage", tempAbnormal ? "fa-triangle-exclamation" : "fa-circle-check");
+            setBadge("humidity-state", humidityAbnormal ? "danger" : "normal", humidityAbnormal ? "Hors plage" : "Dans la plage", humidityAbnormal ? "fa-triangle-exclamation" : "fa-circle-check");
             text("current-status", App.statusLabels[measurement.status] || measurement.status);
-            $("status-card").classList.toggle("accent-green", measurement.status === "normal");
             $("latest-details").innerHTML = `<dl>
                 <div><dt>Enregistrée le</dt><dd>${App.escapeHtml(App.formatDate(measurement.date))}</dd></div>
                 <div><dt>Réfrigérateur</dt><dd>${App.escapeHtml(measurement.refrigerator)}</dd></div>
@@ -64,28 +71,40 @@
         } else {
             ["temperature", "humidity"].forEach(id => text(id, "—"));
             text("current-status", "Aucune donnée");
-            text("temperature-state", "Aucune mesure");
-            text("humidity-state", "Aucune mesure");
-            $("latest-details").innerHTML = '<p class="empty-state compact"><strong>Aucune mesure</strong>Les mesures apparaîtront après une requête POST authentifiée du dispositif.</p>';
+            setBadge("temperature-state", "neutral", "Aucune mesure", "fa-circle-minus");
+            setBadge("humidity-state", "neutral", "Aucune mesure", "fa-circle-minus");
+            $("latest-details").innerHTML = '<p class="empty-state compact"><i class="fa-solid fa-inbox" aria-hidden="true"></i><strong>Aucune mesure</strong>Les mesures apparaîtront après une requête POST authentifiée du dispositif.</p>';
         }
+
+        const statusCard = $("status-card");
+        statusCard.classList.remove("accent-green", "accent-amber", "accent-red");
+        if (!measurement || data.measurement_stale || measurement.status === "no_data") statusCard.classList.add("accent-amber");
+        else if (measurement.status !== "normal") statusCard.classList.add("accent-red");
+        else statusCard.classList.add("accent-green");
 
         const alert = data.current_alert;
         const level = data.current_alert_level;
-        text("alert-level-badge", level ? `Technicien niveau ${level}` : "Aucun niveau notifié");
-        $("alert-level-badge").className = `status-badge ${level ? "danger" : "neutral"}`;
+        setBadge("alert-level-badge", level ? "danger" : "neutral", level ? `Technicien niveau ${level}` : "Aucun niveau notifié", level ? "fa-tower-broadcast" : "fa-circle-minus");
         text("level-display", level ? `Technicien niveau ${level}` : (alert ? "Surveillance uniquement" : "Aucune alerte active"));
-        text("level-help", alert ? `Cycle n° ${alert.id} · ${App.statusLabels[alert.status]} · Dernier T enregistré = ${alert.counter}` : "Niveau 3 → Niveau 2 → Niveau 1 superviseur");
+        text("level-help", alert ? `Cycle n° ${alert.id} · ${App.statusLabels[alert.status]} · Dernier T enregistré = ${alert.counter}` : "Niveau 3, puis niveau 2, puis niveau 1 superviseur");
+        document.querySelectorAll("#level-ladder .level-step").forEach(step => {
+            step.classList.toggle("active", Number(step.dataset.level) === level);
+        });
         const nextThreshold = alert ? alert.next_escalation_counter : 4;
         const previousThreshold = Math.max(0, nextThreshold - 3);
         const progress = data.anomaly_counter < 4 ? (data.anomaly_counter / 4) * 100 : ((data.anomaly_counter - previousThreshold) / 3) * 100;
         $("counter-progress").style.width = `${Math.max(0, Math.min(100, progress))}%`;
         text("counter-help", data.anomaly_counter ? `Prochain seuil de notification : T = ${nextThreshold}. Une mesure normale remet T à zéro.` : "T = 0. Première notification à T = 4 ; une mesure normale réinitialise le cycle.");
         const providerLabels = {
-            disabled: "Téléphonie désactivée — les alertes sont enregistrées, mais aucun appel réel n'est effectué.",
-            simulation: "MODE SIMULATION — les tentatives sont marquées comme simulées ; aucun appel réel n'est effectué.",
-            twilio: "Twilio configuré — l'acceptation du fournisseur est enregistrée ; la réponse de l'appel doit être confirmée séparément."
+            disabled: "Alertes push désactivées — les alertes sont enregistrées, mais aucune notification n'est envoyée.",
+            simulation: "MODE SIMULATION — les tentatives push sont marquées comme simulées ; aucun envoi réel.",
+            webpush: "Web Push (VAPID) configuré — l'acceptation du service push est enregistrée ; l'affichage sur l'appareil n'est pas confirmé."
         };
-        text("telephony-mode", providerLabels[data.telephony.mode] || `Fournisseur de téléphonie : ${data.telephony.mode}`);
+        const providerText = providerLabels[data.push.mode] || `Fournisseur d'alertes push : ${data.push.mode}`;
+        const subscriptionText = data.push.subscriptions
+            ? `${data.push.subscriptions} appareil${data.push.subscriptions === 1 ? "" : "s"} abonné${data.push.subscriptions === 1 ? "" : "s"} sur ce compte.`
+            : "Aucun appareil abonné sur ce compte.";
+        text("push-mode", `${providerText} ${subscriptionText}`);
 
         renderExposure(data.temperature_exposure);
         $("critical-banner").hidden = !data.critical_event;

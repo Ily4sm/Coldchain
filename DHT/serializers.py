@@ -1,14 +1,17 @@
 import math
 import re
+from urllib.parse import urlsplit
 
 from django.contrib.auth import get_user_model, password_validation
 from django.db import transaction
 from rest_framework import serializers
 
-from .models import Alert, AuditLog, CallAttempt, Dht11, RefrigeratorConfig, UserProfile
+from .models import (
+    Alert, AuditLog, Dht11, PushAttempt, PushSubscription, RefrigeratorConfig, UserProfile,
+)
 from .permissions import get_profile
 
-PHONE_RE = re.compile(r"^\+[1-9]\d{7,14}$")
+BASE64URL_RE = re.compile(r"^[A-Za-z0-9_-]+={0,2}$")
 
 
 class DHT11serialize(serializers.ModelSerializer):
@@ -80,20 +83,64 @@ class RefrigeratorConfigSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class CallAttemptSerializer(serializers.ModelSerializer):
-    phone_number = serializers.SerializerMethodField()
-
+class PushAttemptSerializer(serializers.ModelSerializer):
     class Meta:
-        model = CallAttempt
+        model = PushAttempt
         fields = [
-            "id", "recipient_name", "phone_number", "technician_level", "provider",
+            "id", "recipient_name", "endpoint", "technician_level", "provider",
             "status", "provider_reference", "error", "attempted_at",
         ]
 
-    def get_phone_number(self, obj):
-        if len(obj.phone_number) < 5:
-            return "Non configuré"
-        return f"{obj.phone_number[:4]}••••{obj.phone_number[-3:]}"
+
+class PushSubscriptionSerializer(serializers.ModelSerializer):
+    endpoint = serializers.CharField(max_length=500, write_only=True)
+    p256dh = serializers.CharField(max_length=200, write_only=True)
+    auth = serializers.CharField(max_length=100, write_only=True)
+    masked_endpoint = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        model = PushSubscription
+        fields = [
+            "id", "endpoint", "p256dh", "auth", "masked_endpoint",
+            "is_active", "created_at", "last_seen_at",
+        ]
+        read_only_fields = ["id", "is_active", "created_at", "last_seen_at"]
+
+    def get_masked_endpoint(self, obj):
+        from .push import mask_endpoint
+        return mask_endpoint(obj.endpoint)
+
+    def validate_endpoint(self, value):
+        value = value.strip()
+        if len(value) > 500:
+            raise serializers.ValidationError("Le point de terminaison push est trop long.")
+        try:
+            parsed = urlsplit(value)
+        except ValueError:
+            raise serializers.ValidationError("Point de terminaison push invalide.")
+        if parsed.scheme == "https":
+            pass
+        elif parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1", "::1"):
+            pass
+        else:
+            raise serializers.ValidationError(
+                "Le point de terminaison push doit utiliser HTTPS (HTTP localhost accepté pour le développement)."
+            )
+        if not parsed.hostname:
+            raise serializers.ValidationError("Point de terminaison push invalide.")
+        return value
+
+    def validate_p256dh(self, value):
+        value = value.strip()
+        if not 20 <= len(value) <= 200 or not BASE64URL_RE.fullmatch(value):
+            raise serializers.ValidationError("Clé publique push p256dh invalide.")
+        return value
+
+    def validate_auth(self, value):
+        value = value.strip()
+        if not 8 <= len(value) <= 100 or not BASE64URL_RE.fullmatch(value):
+            raise serializers.ValidationError("Secret d'authentification push invalide.")
+        return value
 
 
 class AuditLogSerializer(serializers.ModelSerializer):
@@ -114,7 +161,7 @@ class AuditLogSerializer(serializers.ModelSerializer):
 class AlertSerializer(serializers.ModelSerializer):
     stopped_by = serializers.SerializerMethodField()
     logs = AuditLogSerializer(many=True, read_only=True)
-    call_attempts = CallAttemptSerializer(many=True, read_only=True)
+    push_attempts = PushAttemptSerializer(many=True, read_only=True)
     latest_measurement = DHT11serialize(read_only=True)
 
     class Meta:
@@ -123,7 +170,7 @@ class AlertSerializer(serializers.ModelSerializer):
             "id", "created_at", "triggered_at", "last_escalation_at", "resolved_at",
             "last_measurement_at", "anomaly_type", "counter", "next_escalation_counter",
             "current_level", "status", "latest_measurement", "stopped_by", "stopped_at",
-            "previous_alert_level", "stop_reason", "logs", "call_attempts",
+            "previous_alert_level", "stop_reason", "logs", "push_attempts",
         ]
 
     def get_stopped_by(self, obj):
@@ -138,28 +185,27 @@ class UserSerializer(serializers.ModelSerializer):
     technician_level = serializers.ChoiceField(
         choices=[1, 2, 3], source="profile.technician_level", required=False, allow_null=True
     )
-    phone_number = serializers.CharField(
-        source="profile.phone_number", required=False, allow_blank=True, max_length=16
-    )
+    push_subscriptions_count = serializers.SerializerMethodField()
 
     class Meta:
         model = get_user_model()
         fields = [
             "id", "username", "email", "first_name", "last_name", "password", "is_active",
-            "role", "technician_level", "phone_number", "date_joined",
+            "role", "technician_level", "push_subscriptions_count", "date_joined",
         ]
-        read_only_fields = ["id", "date_joined"]
+        read_only_fields = ["id", "date_joined", "push_subscriptions_count"]
+
+    def get_push_subscriptions_count(self, obj):
+        annotated = getattr(obj, "active_push_subscription_count", None)
+        if annotated is not None:
+            return annotated
+        return obj.push_subscriptions.filter(is_active=True).count()
 
     def validate_email(self, value):
         if value and get_user_model().objects.filter(email__iexact=value).exclude(
             pk=self.instance.pk if self.instance else None
         ).exists():
             raise serializers.ValidationError("Un compte utilise déjà cette adresse e-mail.")
-        return value
-
-    def validate_phone_number(self, value):
-        if value and not PHONE_RE.fullmatch(value):
-            raise serializers.ValidationError("Utilisez le format E.164, par exemple +212612345678.")
         return value
 
     def validate(self, attrs):
@@ -169,16 +215,10 @@ class UserSerializer(serializers.ModelSerializer):
             "technician_level",
             self.instance.profile.technician_level if self.instance else None,
         )
-        phone = profile.get(
-            "phone_number", self.instance.profile.phone_number if self.instance else ""
-        )
-        if role == UserProfile.TECHNICIAN:
-            if level not in (1, 2, 3):
-                raise serializers.ValidationError({"technician_level": "Sélectionnez le niveau de technicien 1, 2 ou 3."})
-            if not phone:
-                raise serializers.ValidationError(
-                    {"phone_number": "Un numéro de téléphone est requis pour les appels d'alerte."}
-                )
+        if role == UserProfile.TECHNICIAN and level not in (1, 2, 3):
+            raise serializers.ValidationError(
+                {"technician_level": "Sélectionnez le niveau de technicien 1, 2 ou 3."}
+            )
         if not self.instance and not attrs.get("password"):
             raise serializers.ValidationError({"password": "Un mot de passe est requis."})
         return attrs
@@ -196,7 +236,6 @@ class UserSerializer(serializers.ModelSerializer):
         profile.technician_level = (
             profile_data.get("technician_level") if profile.role == UserProfile.TECHNICIAN else None
         )
-        profile.phone_number = profile_data.get("phone_number", "")
         profile.save()
         user.profile = profile
         return user
@@ -216,11 +255,8 @@ class UserSerializer(serializers.ModelSerializer):
             profile.role = profile_data["role"]
         if "technician_level" in profile_data:
             profile.technician_level = profile_data["technician_level"]
-        if "phone_number" in profile_data:
-            profile.phone_number = profile_data["phone_number"]
         if profile.role != UserProfile.TECHNICIAN:
             profile.technician_level = None
-            profile.phone_number = ""
         profile.save()
         instance.profile = profile
         return instance

@@ -3,6 +3,8 @@
 *.local
 firmware/**/secrets.h
 coldchain_ino_*/secrets.h
+vapid_private.pem
+vapid_*.pem
 
 # Python
 __pycache__/
@@ -14,7 +16,11 @@ staticfiles/
 *.sqlite3-journal
 *.sqlite3-shm
 *.sqlite3-wal
-.pytest_cache/
+*.pytest_cache/
+
+# Database exports (contain accounts and measurements; never commit)
+*_dump.sql
+coldchain_production_dump.sql
 
 # Editors / OS
 .vscode/

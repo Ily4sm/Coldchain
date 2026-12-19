@@ -1,60 +1,75 @@
 {% extends "DHT/base.html" %}
 {% load static %}
 {% block title %}Tableau de bord{% endblock %}
-{% block page_heading %}Tableau de bord de surveillance{% endblock %}
+{% block page_heading %}Tableau de bord{% endblock %}
 {% block content %}
 <section class="page-intro">
     <div><h2>Vue d'ensemble du réfrigérateur</h2><p id="dashboard-subtitle">Chargement des dernières conditions du laboratoire…</p></div>
-    <div class="page-actions"><span class="refresh-label" id="refresh-label">Connexion…</span><button class="button button-secondary" id="refresh-dashboard">Actualiser</button></div>
+    <div class="page-actions"><span class="refresh-label" id="refresh-label">Connexion…</span><button class="button button-secondary" id="refresh-dashboard"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span>Actualiser</span></button></div>
 </section>
 <div class="alert-box danger critical-banner" id="critical-banner" role="alert" hidden>
+    <span class="critical-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
     <div><strong>LE PRODUIT DOIT ÊTRE ÉLIMINÉ</strong><p id="critical-details"></p><small>Cette règle de sécurité utilise la température de l'air du réfrigérateur, et non une mesure directe de la température à cœur du produit.</small></div>
 </div>
 <div class="alert-box danger" id="dashboard-error" role="alert" hidden></div>
-<div class="alert-box warning" id="stale-banner" role="status" hidden><strong>Les données du capteur peuvent être obsolètes.</strong> Aucune mesure récente n'a été reçue. L'absence de données ne permet pas de conclure à des conditions de stockage sûres.</div>
+<div class="alert-box warning" id="stale-banner" role="status" hidden><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><div><strong>Les données du capteur peuvent être obsolètes.</strong> Aucune mesure récente n'a été reçue. L'absence de données ne permet pas de conclure à des conditions de stockage sûres.</div></div>
 
 <section class="metric-grid" aria-label="Mesures actuelles">
     <article class="metric-card accent-blue">
-        <div class="metric-card-head"><span>Température</span><span class="metric-icon">°C</span></div>
+        <div class="metric-card-head"><span>Température</span><span class="metric-icon" aria-hidden="true"><i class="fa-solid fa-temperature-half"></i></span></div>
         <div class="metric-value"><span id="temperature">—</span><small>°C</small></div>
         <p class="metric-meta" id="temperature-range">Plage acceptable : —</p>
         <span class="status-badge neutral" id="temperature-state">Chargement</span>
     </article>
     <article class="metric-card accent-cyan">
-        <div class="metric-card-head"><span>Humidité</span><span class="metric-icon">%</span></div>
+        <div class="metric-card-head"><span>Humidité</span><span class="metric-icon" aria-hidden="true"><i class="fa-solid fa-droplet"></i></span></div>
         <div class="metric-value"><span id="humidity">—</span><small>% HR</small></div>
         <p class="metric-meta" id="humidity-range">Plage acceptable : —</p>
         <span class="status-badge neutral" id="humidity-state">Chargement</span>
     </article>
     <article class="metric-card accent-green" id="status-card">
-        <div class="metric-card-head"><span>État actuel</span><span class="metric-icon">●</span></div>
+        <div class="metric-card-head"><span>État actuel</span><span class="metric-icon" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span></div>
         <div class="metric-value metric-value-text" id="current-status">Chargement</div>
         <p class="metric-meta" id="last-measurement">En attente des mesures</p>
         <span class="status-badge neutral" id="sensor-state">Vérification du capteur</span>
     </article>
     <article class="metric-card accent-amber">
-        <div class="metric-card-head"><span>Alertes actives</span><span class="metric-icon">!</span></div>
+        <div class="metric-card-head"><span>Alertes actives</span><span class="metric-icon" aria-hidden="true"><i class="fa-solid fa-bell"></i></span></div>
         <div class="metric-value"><span id="active-alerts">—</span><small>ouverte(s)</small></div>
-        <p class="metric-meta"><a href="{% url 'alerts' %}">Gérer les alertes →</a></p>
+        <p class="metric-meta"><a href="{% url 'alerts' %}">Gérer les alertes <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a></p>
         <span class="status-badge neutral" id="alert-level-badge">Niveau —</span>
     </article>
 </section>
 
 <section class="detail-grid">
     <article class="panel counter-panel">
-        <div class="panel-heading"><div><p class="eyebrow">État du backend</p><h3>Compteur d'anomalies</h3></div><span class="panel-code">T</span></div>
+        <div class="panel-heading">
+            <div class="panel-title"><span class="panel-icon" aria-hidden="true"><i class="fa-solid fa-gauge-high"></i></span><div><p class="eyebrow">État du backend</p><h3>Compteur d'anomalies</h3></div></div>
+            <span class="panel-code" aria-hidden="true">T</span>
+        </div>
         <div class="counter-value"><span id="counter">—</span><span>mesures anormales</span></div>
         <div class="counter-track" aria-hidden="true"><span id="counter-progress"></span></div>
         <p class="muted" id="counter-help">Première notification à T = 4, puis escalade toutes les 3 mesures anormales supplémentaires.</p>
     </article>
     <article class="panel">
-        <div class="panel-heading"><div><p class="eyebrow">Escalade</p><h3>Niveau d'alerte actuel</h3></div></div>
+        <div class="panel-heading">
+            <div class="panel-title"><span class="panel-icon red" aria-hidden="true"><i class="fa-solid fa-tower-broadcast"></i></span><div><p class="eyebrow">Escalade</p><h3>Niveau d'alerte actuel</h3></div></div>
+        </div>
         <div class="level-display" id="level-display">Aucune alerte active</div>
-        <p class="muted" id="level-help">Niveau 3 → Niveau 2 → Niveau 1 superviseur</p>
-        <p class="small-text" id="telephony-mode">Téléphonie : vérification de la configuration…</p>
+        <div class="level-ladder" id="level-ladder" aria-hidden="true">
+            <div class="level-step" data-level="3"><span>N3</span><small>Technicien</small></div>
+            <i class="fa-solid fa-chevron-right"></i>
+            <div class="level-step" data-level="2"><span>N2</span><small>Technicien</small></div>
+            <i class="fa-solid fa-chevron-right"></i>
+            <div class="level-step" data-level="1"><span>N1</span><small>Superviseur</small></div>
+        </div>
+        <p class="muted" id="level-help">Niveau 3, puis niveau 2, puis niveau 1 superviseur</p>
+        <p class="small-text" id="push-mode">Alertes push : vérification de la configuration…</p>
     </article>
-    <article class="panel" id="exposure-panel">
-        <div class="panel-heading"><div><p class="eyebrow">Sécurité du produit</p><h3>Exposition en température</h3></div></div>
+    <article class="panel exposure-panel" id="exposure-panel">
+        <div class="panel-heading">
+            <div class="panel-title"><span class="panel-icon amber" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span><div><p class="eyebrow">Sécurité du produit</p><h3>Exposition en température</h3></div></div>
+        </div>
         <div class="exposure-value" id="exposure-duration">0 h 00 min</div>
         <p class="muted" id="exposure-details">Aucun épisode de température anormale en cours.</p>
         <p class="small-text">Seuil critique : <strong>plus de 10 heures continues</strong></p>
@@ -63,18 +78,40 @@
 
 <section class="dashboard-bottom-grid">
     <article class="panel">
-        <div class="panel-heading"><div><p class="eyebrow">Limites actives</p><h3>Configuration du réfrigérateur</h3></div>{% if is_administrator %}<a class="text-link" href="{% url 'configuration' %}">Modifier la configuration</a>{% endif %}</div>
+        <div class="panel-heading">
+            <div class="panel-title"><span class="panel-icon cyan" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span><div><p class="eyebrow">Limites actives</p><h3>Configuration du réfrigérateur</h3></div></div>
+            {% if is_administrator %}<a class="text-link" href="{% url 'configuration' %}">Modifier <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>{% endif %}
+        </div>
         <dl class="config-summary">
-            <div><dt>Plage de température</dt><dd id="config-temperature">—</dd></div>
-            <div><dt>Plage d'humidité</dt><dd id="config-humidity">—</dd></div>
-            <div><dt>Intervalle de mesure</dt><dd id="config-interval">—</dd></div>
-            <div><dt>Dernière mise à jour</dt><dd id="config-updated">—</dd></div>
+            <div><dt><i class="fa-solid fa-temperature-half" aria-hidden="true"></i>Plage de température</dt><dd id="config-temperature">—</dd></div>
+            <div><dt><i class="fa-solid fa-droplet" aria-hidden="true"></i>Plage d'humidité</dt><dd id="config-humidity">—</dd></div>
+            <div><dt><i class="fa-solid fa-stopwatch" aria-hidden="true"></i>Intervalle de mesure</dt><dd id="config-interval">—</dd></div>
+            <div><dt><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>Dernière mise à jour</dt><dd id="config-updated">—</dd></div>
         </dl>
     </article>
     <article class="panel">
-        <div class="panel-heading"><div><p class="eyebrow">Enregistrement</p><h3>Dernière mesure</h3></div><a class="text-link" href="{% url 'history' %}">Voir l'historique</a></div>
-        <div id="latest-details" class="latest-details"><p class="empty-state compact">En attente des données de Django…</p></div>
+        <div class="panel-heading">
+            <div class="panel-title"><span class="panel-icon green" aria-hidden="true"><i class="fa-solid fa-database"></i></span><div><p class="eyebrow">Enregistrement</p><h3>Dernière mesure</h3></div></div>
+            <a class="text-link" href="{% url 'history' %}">Voir l'historique <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <div id="latest-details" class="latest-details"><p class="empty-state compact"><i class="fa-solid fa-inbox" aria-hidden="true"></i>En attente des données de Django…</p></div>
     </article>
+</section>
+
+<section class="panel push-panel" id="push-panel">
+    <div class="panel-heading">
+        <div class="panel-title"><span class="panel-icon amber" aria-hidden="true"><i class="fa-solid fa-bell"></i></span><div><p class="eyebrow">Alertes d'urgence gratuites</p><h3>Notifications push (PWA)</h3></div></div>
+        <span class="status-badge neutral" id="push-panel-badge"><i class="fa-solid fa-circle-minus" aria-hidden="true"></i>Vérification</span>
+    </div>
+    <p class="muted">Abonnez cet appareil pour recevoir les escalades même lorsque l'application est fermée : notification système prioritaire et sirène d'urgence dans ColdChain lorsque la page est ouverte.</p>
+    <p class="small-text" id="push-panel-status">Vérification de la prise en charge de Web Push…</p>
+    <div class="page-actions push-actions">
+        <button type="button" class="button button-primary" id="enable-push"><i class="fa-solid fa-bell" aria-hidden="true"></i><span>Activer les alertes push</span></button>
+        <button type="button" class="button button-secondary" id="test-push"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i><span>Tester la notification</span></button>
+        <button type="button" class="button button-ghost" id="disable-push"><i class="fa-solid fa-bell-slash" aria-hidden="true"></i><span>Désactiver cet appareil</span></button>
+    </div>
+    <div id="push-panel-feedback" class="alert-box info" role="status" hidden></div>
+    <p class="small-text">Le son de la sirène dépend des règles du navigateur : il peut nécessiter un clic sur la page. Aucune notification n'est déclarée « lue » sans confirmation de l'appareil.</p>
 </section>
 {% endblock %}
 {% block scripts %}<script src="{% static 'DHT/js/dashboard.js' %}"></script>{% endblock %}

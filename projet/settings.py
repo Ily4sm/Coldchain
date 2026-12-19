@@ -109,10 +109,20 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 DEVICE_API_KEY = os.getenv("DEVICE_API_KEY", "")
-TELEPHONY_PROVIDER = os.getenv("TELEPHONY_PROVIDER", "disabled").lower()
-TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
-TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
-TWILIO_FROM_NUMBER = os.getenv("TWILIO_FROM_NUMBER", "")
+
+# Free PWA Web Push alerts: disabled (default), simulation, or webpush.
+ALERTS_PROVIDER = os.getenv("ALERTS_PROVIDER", "disabled").strip().lower()
+WEBPUSH_VAPID_PUBLIC_KEY = os.getenv("WEBPUSH_VAPID_PUBLIC_KEY", "").strip()
+WEBPUSH_VAPID_PRIVATE_KEY = os.getenv("WEBPUSH_VAPID_PRIVATE_KEY", "").strip()
+WEBPUSH_VAPID_PRIVATE_KEY_FILE = os.getenv("WEBPUSH_VAPID_PRIVATE_KEY_FILE", "").strip()
+if not WEBPUSH_VAPID_PRIVATE_KEY and WEBPUSH_VAPID_PRIVATE_KEY_FILE:
+    _vapid_path = Path(WEBPUSH_VAPID_PRIVATE_KEY_FILE)
+    if not _vapid_path.is_absolute():
+        _vapid_path = BASE_DIR / _vapid_path
+    if _vapid_path.is_file():
+        WEBPUSH_VAPID_PRIVATE_KEY = _vapid_path.read_text(encoding="utf-8").strip()
+WEBPUSH_VAPID_SUBJECT = os.getenv("WEBPUSH_VAPID_SUBJECT", "mailto:admin@example.com").strip()
+WEBPUSH_TTL_SECONDS = int(os.getenv("WEBPUSH_TTL_SECONDS", "3600"))
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"

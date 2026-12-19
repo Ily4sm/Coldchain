@@ -3,23 +3,33 @@
 {% block title %}Gestion des utilisateurs{% endblock %}
 {% block page_heading %}Gestion des utilisateurs{% endblock %}
 {% block content %}
-<section class="page-intro"><div><h2>Comptes et hiérarchie des techniciens</h2><p>Créez des comptes, attribuez les rôles et les niveaux d'escalade, et gérez les destinataires des appels.</p></div><button class="button button-primary" id="new-user">Créer un compte</button></section>
-<div class="alert-box info"><strong>Les numéros de téléphone utilisent le format E.164.</strong> Exemple : +212612345678. Un technicien doit avoir un compte actif, un niveau et un numéro valide pour recevoir les appels d'escalade.</div>
+<section class="page-intro">
+    <div><h2>Comptes et hiérarchie des techniciens</h2><p>Créez des comptes et attribuez les rôles et niveaux d'escalade. Les techniciens activent ensuite les alertes push sur chaque appareil depuis le tableau de bord.</p></div>
+    <button class="button button-primary" id="new-user"><i class="fa-solid fa-user-plus" aria-hidden="true"></i>Créer un compte</button>
+</section>
+<div class="alert-box info"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><div><strong>Alertes push gratuites (PWA).</strong> Aucun service payant ni compte tiers n'est requis. Un technicien reçoit les escalades de son niveau sur chaque navigateur où il a activé les notifications push depuis le tableau de bord (HTTPS ou localhost requis).</div></div>
 <div id="users-error" class="alert-box danger" role="alert" hidden></div>
-<section class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">Personnel autorisé</p><h3 id="user-count">Chargement des comptes…</h3></div></div><div class="table-scroll"><table><thead><tr><th>Utilisateur</th><th>Rôle</th><th>Niveau du technicien</th><th>Téléphone</th><th>État</th><th>Inscription</th><th>Actions</th></tr></thead><tbody id="user-rows"><tr><td colspan="7" class="loading-cell"><span class="spinner"></span>Chargement des utilisateurs…</td></tr></tbody></table></div></section>
+<section class="panel table-panel">
+    <div class="panel-heading">
+        <div class="panel-title"><span class="panel-icon cyan" aria-hidden="true"><i class="fa-solid fa-users"></i></span><div><p class="eyebrow">Personnel autorisé</p><h3 id="user-count">Chargement des comptes…</h3></div></div>
+    </div>
+    <div class="table-scroll"><table class="users-table"><thead><tr><th>Utilisateur</th><th>Rôle</th><th>Appareils push</th><th>État</th><th class="col-secondary">Inscription</th><th>Actions</th></tr></thead><tbody id="user-rows"><tr><td colspan="6" class="loading-cell"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>Chargement des utilisateurs…</td></tr></tbody></table></div>
+</section>
 
 <dialog id="user-dialog" class="modal-dialog wide-dialog">
     <form id="user-form" novalidate>
-        <div class="dialog-heading"><div><p class="eyebrow">Administration des comptes</p><h3 id="user-dialog-title">Créer un compte</h3></div><button type="button" class="icon-button dialog-close" aria-label="Fermer">×</button></div>
+        <div class="dialog-heading">
+            <div class="dialog-title"><span class="panel-icon cyan" aria-hidden="true"><i class="fa-solid fa-user-gear"></i></span><div><p class="eyebrow">Administration des comptes</p><h3 id="user-dialog-title">Créer un compte</h3></div></div>
+            <button type="button" class="icon-button dialog-close" aria-label="Fermer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
         <input type="hidden" id="user-id">
         <div class="form-row"><div class="form-group"><label for="user-first-name">Prénom</label><input id="user-first-name" maxlength="150" autocomplete="off"></div><div class="form-group"><label for="user-last-name">Nom</label><input id="user-last-name" maxlength="150" autocomplete="off"></div></div>
         <div class="form-row"><div class="form-group"><label for="user-username">Nom d'utilisateur *</label><input id="user-username" maxlength="150" required autocomplete="off"></div><div class="form-group"><label for="user-email">E-mail</label><input type="email" id="user-email" autocomplete="off"></div></div>
-        <div class="form-row"><div class="form-group"><label for="user-role">Rôle *</label><select id="user-role"><option value="technician">Technicien</option><option value="viewer">Lecture seule</option><option value="administrator">Administrateur</option></select></div><div class="form-group" id="level-group"><label for="user-level">Niveau du technicien *</label><select id="user-level"><option value="3">Niveau 3 — premier notifié</option><option value="2">Niveau 2 — deuxième escalade</option><option value="1">Niveau 1 — superviseur</option></select></div></div>
-        <div class="form-group" id="phone-group"><label for="user-phone">Téléphone (E.164) *</label><input type="tel" id="user-phone" placeholder="+212612345678" pattern="^\+[1-9][0-9]{7,14}$"><p class="field-help">Utilisé pour les appels d'escalade réels lorsqu'un fournisseur de téléphonie est configuré.</p></div>
+        <div class="form-row"><div class="form-group"><label for="user-role">Rôle *</label><select id="user-role"><option value="technician">Technicien</option><option value="viewer">Lecture seule</option><option value="administrator">Administrateur</option></select></div><div class="form-group" id="level-group"><label for="user-level">Niveau du technicien *</label><select id="user-level"><option value="3">Niveau 3 — première escalade</option><option value="2">Niveau 2 — deuxième escalade</option><option value="1">Niveau 1 — superviseur</option></select></div></div>
         <div class="form-group"><label for="user-password">Mot de passe <span id="password-optional">*</span></label><input type="password" id="user-password" autocomplete="new-password"><p class="field-help" id="password-help">Respectez les règles de robustesse des mots de passe de Django.</p></div>
-        <label class="checkbox-label"><input type="checkbox" id="user-active" checked> Compte actif (un utilisateur désactivé ne peut ni se connecter ni recevoir d'appels)</label>
+        <label class="checkbox-label"><input type="checkbox" id="user-active" checked> Compte actif (un utilisateur désactivé ne peut ni se connecter ni recevoir d'alertes push)</label>
         <div id="user-form-errors" class="form-error-summary" role="alert" hidden></div>
-        <div class="form-actions"><button type="button" class="button button-ghost dialog-close">Annuler</button><button type="submit" class="button button-primary" id="save-user">Créer le compte</button></div>
+        <div class="form-actions"><button type="button" class="button button-ghost dialog-close"><i class="fa-solid fa-xmark" aria-hidden="true"></i>Annuler</button><button type="submit" class="button button-primary" id="save-user"><i class="fa-solid fa-check" aria-hidden="true"></i><span>Créer le compte</span></button></div>
     </form>
 </dialog>
 {% endblock %}

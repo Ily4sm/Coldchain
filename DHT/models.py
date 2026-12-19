@@ -22,7 +22,6 @@ class UserProfile(models.Model):
     technician_level = models.PositiveSmallIntegerField(
         choices=LEVEL_CHOICES, null=True, blank=True
     )
-    phone_number = models.CharField(max_length=16, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
@@ -180,7 +179,8 @@ class AuditLog(models.Model):
     EXPOSURE_RESOLVED = "exposure.resolved"
     EXPOSURE_DATA_GAP = "exposure.data_gap"
     PRODUCT_DISCARD = "product.discard"
-    CALL_ATTEMPT = "call.attempt"
+    PUSH_ATTEMPT = "push.attempt"
+    PUSH_TEST = "push.test"
     CONFIG_UPDATED = "config.updated"
     USER_CREATED = "user.created"
     USER_UPDATED = "user.updated"
@@ -207,32 +207,62 @@ class AuditLog(models.Model):
         return f"{self.event_type} at {self.created_at:%Y-%m-%d %H:%M:%S}"
 
 
-class CallAttempt(models.Model):
+class PushSubscription(models.Model):
+    """One browser/device Web Push subscription belonging to a user."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_subscriptions"
+    )
+    endpoint = models.URLField(max_length=500, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    user_agent = models.CharField(max_length=255, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+    last_seen_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        indexes = [
+            models.Index(fields=["user", "is_active"]),
+            models.Index(fields=["is_active", "user"]),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} — {self.endpoint[:40]}…"
+
+
+class PushAttempt(models.Model):
     PENDING = "pending"
-    INITIATED = "initiated"
+    SENT = "sent"
     SIMULATED = "simulated"
     DISABLED = "disabled"
     FAILED = "failed"
     STATUS_CHOICES = [
         (PENDING, "Pending"),
-        (INITIATED, "Provider accepted the call"),
-        (SIMULATED, "Simulated — no real call"),
-        (DISABLED, "Telephony disabled"),
+        (SENT, "Accepted by push service"),
+        (SIMULATED, "Simulated — no real push sent"),
+        (DISABLED, "Push alerts disabled"),
         (FAILED, "Failed"),
     ]
 
     escalation_event = models.ForeignKey(
-        AuditLog, on_delete=models.CASCADE, related_name="call_attempts", null=True, blank=True
+        AuditLog, on_delete=models.CASCADE, related_name="push_attempts", null=True, blank=True
     )
-    alert = models.ForeignKey(Alert, on_delete=models.CASCADE, related_name="call_attempts")
+    alert = models.ForeignKey(Alert, on_delete=models.CASCADE, related_name="push_attempts")
+    subscription = models.ForeignKey(
+        PushSubscription, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="attempts"
+    )
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-        related_name="call_attempts"
+        related_name="push_attempts"
     )
     recipient_name = models.CharField(max_length=150, blank=True)
-    phone_number = models.CharField(max_length=16, blank=True)
+    endpoint = models.CharField(max_length=255, blank=True)
     technician_level = models.PositiveSmallIntegerField()
-    provider = models.CharField(max_length=30)
+    provider = models.CharField(max_length=30, default="webpush")
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default=PENDING)
     provider_reference = models.CharField(max_length=100, blank=True)
     provider_response = models.JSONField(default=dict, blank=True)
@@ -243,10 +273,10 @@ class CallAttempt(models.Model):
         ordering = ["-attempted_at"]
         constraints = [
             models.UniqueConstraint(
-                fields=["escalation_event", "recipient"],
-                name="unique_call_per_escalation_recipient",
+                fields=["escalation_event", "subscription"],
+                name="unique_push_per_escalation_subscription",
             )
         ]
 
     def __str__(self):
-        return f"{self.get_status_display()} — {self.phone_number or 'no recipient'}"
+        return f"{self.get_status_display()} — {self.endpoint or 'no device'}"

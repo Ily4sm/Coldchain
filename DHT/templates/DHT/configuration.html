@@ -3,19 +3,35 @@
 {% block title %}Configuration{% endblock %}
 {% block page_heading %}Configuration du réfrigérateur{% endblock %}
 {% block content %}
-<section class="page-intro"><div><h2>Paramètres de surveillance</h2><p>Définissez les limites environnementales sûres et la fréquence des mesures du dispositif.</p></div><span class="status-badge info">Administrateur uniquement</span></section>
+<section class="page-intro">
+    <div><h2>Paramètres de surveillance</h2><p>Définissez les limites environnementales sûres et la fréquence des mesures du dispositif.</p></div>
+    <span class="status-badge info"><i class="fa-solid fa-user-shield" aria-hidden="true"></i>Administrateur uniquement</span>
+</section>
 <div id="config-message" class="alert-box" role="status" hidden></div>
 <div class="form-layout">
     <form id="configuration-form" class="panel form-panel" novalidate>
-        <div class="panel-heading"><div><p class="eyebrow">Réfrigérateur unique</p><h3>Plages acceptables</h3></div></div>
+        <div class="panel-heading">
+            <div class="panel-title"><span class="panel-icon cyan" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span><div><p class="eyebrow">Réfrigérateur unique</p><h3>Plages acceptables</h3></div></div>
+        </div>
         <div class="form-group full-width"><label for="name">Identifiant / nom du réfrigérateur</label><input id="name" name="name" maxlength="100" required><p class="field-help">Ce nom est associé à chaque mesure et rapport CSV.</p></div>
-        <fieldset><legend>Limites de température</legend><div class="form-row"><div class="form-group"><label for="min_temperature">Minimum (°C)</label><input type="number" id="min_temperature" name="min_temperature" min="-40" max="80" step="0.1" required></div><div class="form-group"><label for="max_temperature">Maximum (°C)</label><input type="number" id="max_temperature" name="max_temperature" min="-40" max="80" step="0.1" required></div></div></fieldset>
-        <fieldset><legend>Limites d'humidité</legend><div class="form-row"><div class="form-group"><label for="min_humidity">Minimum (% HR)</label><input type="number" id="min_humidity" name="min_humidity" min="0" max="100" step="0.1" required></div><div class="form-group"><label for="max_humidity">Maximum (% HR)</label><input type="number" id="max_humidity" name="max_humidity" min="0" max="100" step="0.1" required></div></div></fieldset>
+        <fieldset><legend><i class="fa-solid fa-temperature-half" aria-hidden="true"></i>Limites de température</legend><div class="form-row"><div class="form-group"><label for="min_temperature">Minimum (°C)</label><input type="number" id="min_temperature" name="min_temperature" min="-40" max="80" step="0.1" required></div><div class="form-group"><label for="max_temperature">Maximum (°C)</label><input type="number" id="max_temperature" name="max_temperature" min="-40" max="80" step="0.1" required></div></div></fieldset>
+        <fieldset><legend><i class="fa-solid fa-droplet" aria-hidden="true"></i>Limites d'humidité</legend><div class="form-row"><div class="form-group"><label for="min_humidity">Minimum (% HR)</label><input type="number" id="min_humidity" name="min_humidity" min="0" max="100" step="0.1" required></div><div class="form-group"><label for="max_humidity">Maximum (% HR)</label><input type="number" id="max_humidity" name="max_humidity" min="0" max="100" step="0.1" required></div></div></fieldset>
         <div class="form-group full-width"><label for="measurement_interval_minutes">Intervalle de mesure</label><select id="measurement_interval_minutes" name="measurement_interval_minutes" required><option value="1">Toutes les minutes</option><option value="5">Toutes les 5 minutes</option><option value="10">Toutes les 10 minutes</option><option value="15">Toutes les 15 minutes</option></select><p class="field-help">Le dispositif récupère cet intervalle auprès de Django. Une sélection non enregistrée ne modifie pas la configuration active.</p></div>
         <div class="form-error-summary" id="config-errors" role="alert" hidden></div>
-        <div class="form-actions"><button type="reset" class="button button-ghost">Réinitialiser</button><button type="submit" class="button button-primary" id="save-config">Enregistrer la configuration</button></div>
+        <div class="form-actions"><span class="unsaved-indicator" id="unsaved-indicator" hidden><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Modifications non enregistrées</span><button type="reset" class="button button-ghost"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Réinitialiser</button><button type="submit" class="button button-primary" id="save-config"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Enregistrer la configuration</span></button></div>
     </form>
-    <aside class="panel info-panel"><p class="eyebrow">Fonctionnement</p><h3>Des paramètres au capteur</h3><ol class="step-list"><li><span>1</span><div><strong>Enregistrement dans Django</strong><p>Le backend valide les deux plages et crée un événement d'audit.</p></div></li><li><span>2</span><div><strong>Récupération par le dispositif</strong><p>L'ESP8266 lit l'intervalle depuis l'API de configuration ou la réponse à une mesure.</p></div></li><li><span>3</span><div><strong>Fonctionnement hors ligne sécurisé</strong><p>Le dispositif conserve son dernier intervalle valide pendant une coupure temporaire du Wi-Fi.</p></div></li></ol><div class="alert-box info"><strong>Vérification physique</strong><p>Cette page met à jour Django. L'ESP8266 récupère l'intervalle depuis l'API et l'applique à sa programmation de mesures.</p></div><p class="small-text">Dernière mise à jour : <span id="config-updated-at">—</span></p></aside>
+    <aside class="panel info-panel">
+        <div class="panel-heading">
+            <div class="panel-title"><span class="panel-icon green" aria-hidden="true"><i class="fa-solid fa-circle-info"></i></span><div><p class="eyebrow">Fonctionnement</p><h3>Des paramètres au capteur</h3></div></div>
+        </div>
+        <ol class="step-list">
+            <li><span>1</span><div><strong>Enregistrement dans Django</strong><p>Le backend valide les deux plages et crée un événement d'audit.</p></div></li>
+            <li><span>2</span><div><strong>Récupération par le dispositif</strong><p>L'ESP8266 lit l'intervalle depuis l'API de configuration ou la réponse à une mesure.</p></div></li>
+            <li><span>3</span><div><strong>Fonctionnement hors ligne sécurisé</strong><p>Le dispositif conserve son dernier intervalle valide pendant une coupure temporaire du Wi-Fi.</p></div></li>
+        </ol>
+        <div class="alert-box info"><i class="fa-solid fa-microchip" aria-hidden="true"></i><div><strong>Vérification physique</strong><p>Cette page met à jour Django. L'ESP8266 récupère l'intervalle depuis l'API et l'applique à sa programmation de mesures.</p></div></div>
+        <p class="small-text">Dernière mise à jour : <span id="config-updated-at">—</span></p>
+    </aside>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{% static 'DHT/js/configuration.js' %}"></script>{% endblock %}

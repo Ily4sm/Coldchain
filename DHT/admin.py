@@ -5,9 +5,10 @@ from django.contrib.auth.admin import UserAdmin
 from .models import (
     Alert,
     AuditLog,
-    CallAttempt,
     Dht11,
     MonitoringState,
+    PushAttempt,
+    PushSubscription,
     RefrigeratorConfig,
     TemperatureExposure,
     UserProfile,
@@ -72,8 +73,20 @@ class AuditLogAdmin(ReadOnlyAdmin):
     list_filter = ["event_type", "created_at"]
 
 
-@admin.register(CallAttempt)
-class CallAttemptAdmin(ReadOnlyAdmin):
+@admin.register(PushSubscription)
+class PushSubscriptionAdmin(ReadOnlyAdmin):
+    list_display = ["user", "masked_endpoint", "is_active", "created_at", "last_seen_at"]
+    list_filter = ["is_active"]
+    exclude = ["p256dh", "auth"]
+
+    @admin.display(description="Point de terminaison")
+    def masked_endpoint(self, obj):
+        from .push import mask_endpoint
+        return mask_endpoint(obj.endpoint)
+
+
+@admin.register(PushAttempt)
+class PushAttemptAdmin(ReadOnlyAdmin):
     list_display = ["attempted_at", "alert", "recipient_name", "technician_level", "provider", "status"]
     list_filter = ["provider", "status", "technician_level"]
 

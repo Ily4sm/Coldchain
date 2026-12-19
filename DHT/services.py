@@ -12,7 +12,7 @@ from .models import (
     RefrigeratorConfig,
     TemperatureExposure,
 )
-from .telephony import dispatch_escalation
+from .push import dispatch_escalation
 
 EXPOSURE_CRITICAL_AFTER = timedelta(hours=10)
 TEMPERATURE_ANOMALIES = {"temperature_too_low", "temperature_too_high"}

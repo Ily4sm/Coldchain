@@ -5,6 +5,8 @@ from . import api, views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("health", views.health, name="health"),
+    path("health/", views.health, name="health-slash"),
     path("login/", views.ColdChainLoginView.as_view(), name="login"),
     path("logout/", LogoutView.as_view(next_page="login"), name="logout"),
     path("configuration/", views.configuration, name="configuration"),
@@ -12,6 +14,8 @@ urlpatterns = [
     path("history/", views.history, name="history"),
     path("users/", views.users, name="users"),
     path("audit/", views.audit, name="audit"),
+    path("manifest.webmanifest", views.manifest, name="manifest"),
+    path("service-worker.js", views.service_worker, name="service-worker"),
 
     # Original device/history API routes retained.
     path("list/", api.Dlist, name="dht-list"),
@@ -26,5 +30,9 @@ urlpatterns = [
     path("api/audit/", api.AuditLogListView.as_view(), name="api-audit"),
     path("api/users/", api.UserListView.as_view(), name="api-users"),
     path("api/users/<int:user_id>/", api.UserDetailView.as_view(), name="api-user-detail"),
+    path("api/push/status/", api.PushStatusView.as_view(), name="api-push-status"),
+    path("api/push/subscribe/", api.PushSubscribeView.as_view(), name="api-push-subscribe"),
+    path("api/push/unsubscribe/", api.PushUnsubscribeView.as_view(), name="api-push-unsubscribe"),
+    path("api/push/test/", api.PushTestView.as_view(), name="api-push-test"),
     path("export/csv/", api.export_measurements_csv, name="export-csv"),
 ]
