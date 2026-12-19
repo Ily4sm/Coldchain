@@ -16,6 +16,7 @@ staticfiles/
 *.sqlite3-journal
 *.sqlite3-shm
 *.sqlite3-wal
+db.sqlite3
 *.pytest_cache/
 
 # Database exports (contain accounts and measurements; never commit)

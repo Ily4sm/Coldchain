@@ -1,6 +1,6 @@
 #include <ESP8266WiFi.h>
 #include <ESP8266HTTPClient.h>
-#include <WiFiClient.h>
+#include <WiFiClientSecure.h>
 #include <DHT.h>
 #include "secrets.h"  // Local only: Wi-Fi credentials and DEVICE_API_KEY.
 
@@ -9,8 +9,8 @@
 
 DHT dht(DHTPIN, DHTTYPE);
 
-// PC running Django on the same Wi-Fi network (without a trailing slash).
-const char* SERVER_BASE_URL = "http://192.168.1.106:8000";
+// Public URL of the deployed Django server (PythonAnywhere). The ESP8266 uses HTTPS without certificate verification for this demo.
+const char* SERVER_BASE_URL = "https://ily4s.pythonanywhere.com";
 
 const unsigned long DEFAULT_MEASUREMENT_INTERVAL_MS = 10000UL; // Original 10 s until configured.
 const unsigned long CONFIG_POLL_INTERVAL_MS = 300000UL;        // 5 minutes.
@@ -91,7 +91,8 @@ bool applyIntervalFromJson(const String& json) {
 }
 
 bool fetchConfiguration() {
-  WiFiClient client;
+  WiFiClientSecure client;
+  client.setInsecure();
   HTTPClient http;
   String url = String(SERVER_BASE_URL) + "/device/config/";
   http.setTimeout(8000);
@@ -122,7 +123,8 @@ bool fetchConfiguration() {
 }
 
 bool postPendingReading() {
-  WiFiClient client;
+  WiFiClientSecure client;
+  client.setInsecure();
   HTTPClient http;
   String url = String(SERVER_BASE_URL) + "/post/";
   http.setTimeout(10000);

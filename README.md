@@ -96,10 +96,9 @@ lecture seule tant qu'un administrateur ne leur attribue pas de rôle dans **Ges
   programmation dans `coldchain_ino_20261217201555\README.md`).
 - `secrets.h` (ignoré par Git) doit contenir le SSID/mot de passe Wi-Fi et un `DEVICE_API_KEY` égal
   au `DEVICE_API_KEY` du serveur. Copiez `secrets.h.example` s'il est absent.
-- Dans le `.ino`, `SERVER_BASE_URL` doit pointer vers l'IP LAN de ce PC, actuellement
-  `http://192.168.1.106:8000`. Vérifiez l'IP avec `ipconfig` et mettez-la à jour si besoin.
-- Le PC et l'ESP8266 doivent être sur le même Wi-Fi ; l'IP doit aussi figurer dans
-  `DJANGO_ALLOWED_HOSTS`.
+- Dans le `.ino`, `SERVER_BASE_URL` pointe vers l'URL HTTPS du déploiement PythonAnywhere :
+  `https://ily4s.pythonanywhere.com`. Le firmware utilise `WiFiClientSecure` et `setInsecure()`
+  pour la démonstration ; pour une utilisation réelle, chargez le certificat du serveur.
 - Moniteur série : **115200 bauds**. La carte envoie ses mesures sur `/post/` et récupère l'intervalle
   de mesure depuis `/device/config/`.
 - Après modification de l'intervalle dans **Configuration**, la carte l'applique automatiquement.
