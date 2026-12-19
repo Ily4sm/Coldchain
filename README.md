@@ -264,8 +264,8 @@ d'abonnement/test. La suite compte **55 tests**.
 
 - **`DisallowedHost` / 400 sur l'IP LAN** → ajouter cette IP à `DJANGO_ALLOWED_HOSTS` et redémarrer.
 - **401 sur `/post/` ou `/device/config/`** → la clé `DEVICE_API_KEY` du serveur diffère de `secrets.h`.
-- **Port 8000 déjà utilisé** → arrêter l'autre serveur, ou changer de port et mettre à jour
-  `SERVER_BASE_URL` dans le firmware.
+- **Port 8000 déjà utilisé** → arrêter l'autre serveur local ; le firmware pointe désormais
+  vers l'URL de production (`https://ily4s.pythonanywhere.com`).
 - **Mot de passe administrateur oublié** :
   ```powershell
   .\.venv\Scripts\python.exe manage.py shell -c "from django.contrib.auth import get_user_model; u=get_user_model().objects.get(username='_hardware_admin'); u.set_password('NewPassword!2026'); u.save()"

@@ -12,7 +12,10 @@
 
 `secrets.h` contains the Wi-Fi credentials and Django device key. It is ignored by Git and must never be committed. `secrets.h.example` documents the required variables. The server must run with the same `DEVICE_API_KEY` value.
 
-If the PC's LAN IP changes, update `SERVER_BASE_URL` in the `.ino`. The PC and ESP8266 must be on the same network, and Django must listen on `0.0.0.0:8000` with that IP in `DJANGO_ALLOWED_HOSTS`.
+`SERVER_BASE_URL` in the `.ino` points to the deployed PythonAnywhere HTTPS URL
+(`https://ily4s.pythonanywhere.com`). The ESP8266 must be connected to a Wi-Fi network
+with outbound Internet access; for a real deployment, load the server certificate in
+`WiFiClientSecure` instead of using `setInsecure()`.
 
 ## Behavior
 
